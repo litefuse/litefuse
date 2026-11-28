@@ -1,352 +1,458 @@
-import { Writable } from "node:stream";
-import { pipeline } from "node:stream/promises";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { ParquetReader } from "@dsnp/parquetjs";
-import { describe, expect, it, vi } from "vitest";
-import { uploadParquetExport } from "../features/blobstorage/uploadParquetExport";
-import type { BlobExportTable } from "../features/blobstorage/parquetSchema";
+import { createWriteStream } from "node:fs";
+import { mkdtemp, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { setImmediate } from "node:timers/promises";
+import { DuckDBConnection } from "@duckdb/node-api";
+import { it, expect, vi } from "vitest";
+import type {
+  BlobExportRow,
+  BlobExportTable,
+} from "../features/blobstorage/parquetSchema";
+import {
+  uploadParquetExport,
+  type ParquetExportOptions,
+} from "../features/blobstorage/uploadParquetExport";
 
-const defaultRowGroups = { maxRows: 10_000, targetBytes: 64 * 1024 * 1024 };
+const defaults: ParquetExportOptions = {
+  maxRows: 10_000,
+  targetBytes: 64 * 1024 * 1024,
+  compression: "snappy",
+  zstdLevel: 3,
+};
 
-describe("Parquet blob storage encoding", () => {
-  async function encodeFile(
-    table: BlobExportTable,
-    rows: Record<string, unknown>[],
-    rowGroups = defaultRowGroups,
-  ) {
-    const chunks: Buffer[] = [];
-    await uploadParquetExport(
-      table,
-      async function* () {
-        yield* rows;
-      },
-      (stream) =>
-        pipeline(
-          stream,
-          new Writable({
-            write(chunk: Buffer, _encoding, callback) {
-              chunks.push(chunk);
-              callback();
-            },
-          }),
-        ),
-      rowGroups,
-    );
-    return Buffer.concat(chunks);
-  }
+const exportRows = [
+  {
+    id: "null-list",
+    tags: null,
+    latency: "-9223372036854775808",
+    total_cost: "-12345678901234567890123456.789012345678",
+    value: -0.25,
+  },
+  {
+    id: "empty-list",
+    tags: "[]",
+    latency: "9223372036854775807",
+    total_cost: "99999999999999999999999999.999999999999",
+    value: 0,
+  },
+  {
+    id: "list-with-null",
+    tags: '["标签",null,""]',
+    latency: "9007199254740993",
+    total_cost: "0.000000000001",
+    metadata: '[{"nested.value":9007199254740993}]',
+    public: "1",
+    prompt_version: 3,
+    value: 1.5,
+  },
+  { id: "null-cost", tags: "[null]" },
+].map((row, index) => {
+  const time = `2026-11-15 01:02:03.${123 + index}`;
+  return { project_id: "project", timestamp: time, start_time: time, ...row };
+});
 
-  async function encode(
-    rows: Record<string, unknown>[],
-    rowGroups = defaultRowGroups,
-  ) {
-    return ParquetReader.openBuffer(
-      await encodeFile("observations_v2", rows, rowGroups),
-    );
-  }
+const parquetTest = it.extend<{
+  dir: string;
+  query: (sql: string, ...args: string[]) => Promise<Record<string, unknown>[]>;
+}>({
+  dir: async ({ task: _task }, use) => {
+    const dir = await mkdtemp(join(tmpdir(), "litefuse-parquet-"));
+    try {
+      await use(dir);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  },
+  query: async ({ task: _task }, use) => {
+    const connection = await DuckDBConnection.create();
+    try {
+      await use(async (sql, ...args) => {
+        const result = await connection.runAndReadAll(sql, args);
+        try {
+          return result.getRowObjectsJson();
+        } finally {
+          result.closeSync();
+        }
+      });
+    } finally {
+      connection.closeSync();
+    }
+  },
+});
 
-  it.each([
-    ["traces", ["input", "output", "metadata"]],
+async function encode(
+  dest: string,
+  table: BlobExportTable,
+  rows: BlobExportRow[],
+  options?: Partial<ParquetExportOptions>,
+) {
+  await uploadParquetExport(
+    table,
+    async function* () {
+      yield* rows;
+    },
+    (stream) => pipeline(stream, createWriteStream(dest)),
+    { ...defaults, ...options },
+  );
+  return dest;
+}
+
+const cases = [
+  ["traces", ["input", "output", "metadata"]],
+  [
+    "observations",
     [
-      "observations",
-      [
-        "input",
-        "output",
-        "metadata",
-        "model_parameters",
-        "usage_details",
-        "cost_details",
-        "status_message",
-      ],
+      "input",
+      "output",
+      "metadata",
+      "model_parameters",
+      "usage_details",
+      "cost_details",
+      "status_message",
     ],
-    ["observations_v2", ["input", "output", "metadata", "status_message"]],
-    ["scores", ["comment", "string_value"]],
-  ] as const)(
-    "omits large-text statistics in %s without changing the values",
-    async (table, columns) => {
-      const payload = "large text ".repeat(8192);
-      const values = Object.fromEntries(
+  ],
+  ["observations_v2", ["input", "output", "metadata", "status_message"]],
+  ["scores", ["comment", "string_value"]],
+] as const;
+
+parquetTest.for(cases)(
+  "mixes Snappy and ZSTD files for %s in DuckDB",
+  async ([table], { dir, query }) => {
+    const snappy = await encode(
+      join(dir, "snappy.parquet"),
+      table,
+      exportRows,
+      {
+        maxRows: 2,
+      },
+    );
+    const zstd = await encode(join(dir, "zstd.parquet"), table, exportRows, {
+      maxRows: 2,
+      compression: "zstd",
+      zstdLevel: 6,
+    });
+    const empty = await encode(join(dir, "empty.parquet"), table, [], {
+      compression: "zstd",
+    });
+    const schemaSql = "SELECT * EXCLUDE (file_name) FROM parquet_schema(?)";
+    const schema = await query(schemaSql, snappy);
+    const dataSql = "SELECT * FROM read_parquet(?) ORDER BY id";
+    const snappyRows = await query(dataSql, snappy);
+    expect(snappyRows.map((row) => row.id)).toEqual(
+      exportRows.map((row) => row.id).sort(),
+    );
+    for (const file of [zstd, empty]) {
+      expect(await query(schemaSql, file)).toEqual(schema);
+    }
+    expect(await query(dataSql, zstd)).toEqual(snappyRows);
+    expect(await query(dataSql, empty)).toEqual([]);
+    expect(
+      await query(
+        "SELECT DISTINCT compression FROM parquet_metadata(?)",
+        snappy,
+      ),
+    ).toEqual([{ compression: "SNAPPY" }]);
+    expect(
+      await query("SELECT DISTINCT compression FROM parquet_metadata(?)", zstd),
+    ).toEqual([{ compression: "ZSTD" }]);
+
+    const timeColumn =
+      table === "traces" || table === "scores" ? "timestamp" : "start_time";
+    const mixed = await query(
+      "SELECT * FROM read_parquet(?) WHERE " +
+        timeColumn +
+        " >= TIMESTAMP '2026-11-15 01:02:03.125' ORDER BY id",
+      join(dir, "*.parquet"),
+    );
+    expect(mixed).toEqual(
+      snappyRows
+        .filter((row) => row.id === "list-with-null" || row.id === "null-cost")
+        .flatMap((row) => [row, row]),
+    );
+  },
+);
+
+parquetTest.for(cases)(
+  "keeps filter statistics and omits large text statistics for %s",
+  async ([table, columns], { dir, query }) => {
+    const payload = "large text ".repeat(8192);
+    const values = Object.fromEntries(
+      columns.map((column) => [
+        column,
+        column === "metadata" ? JSON.stringify([payload]) : payload,
+      ]),
+    );
+    const time = new Date("2026-11-15T01:02:03.123Z");
+    const id = "identifier-longer-than-sixteen-bytes";
+    const file = await encode(join(dir, "stats.parquet"), table, [
+      {
+        ...values,
+        id,
+        project_id: "project",
+        start_time: time,
+        timestamp: time,
+        session_id: "session",
+      },
+    ]);
+    const stats = await query(
+      "SELECT path_in_schema, stats_min_value, stats_max_value FROM parquet_metadata(?)",
+      file,
+    );
+    for (const column of columns) {
+      expect(
+        stats.find((entry) => entry.path_in_schema === column),
+      ).toMatchObject({
+        stats_min_value: null,
+        stats_max_value: null,
+      });
+    }
+    const timeColumn =
+      table === "traces" || table === "scores" ? "timestamp" : "start_time";
+    expect(
+      stats.find((entry) => entry.path_in_schema === timeColumn)
+        ?.stats_min_value,
+    ).toBeTruthy();
+    expect(
+      stats.find((entry) => entry.path_in_schema === "id")?.stats_min_value,
+    ).toBe(id);
+    if (table === "traces" || table === "observations_v2") {
+      expect(
+        stats.find((entry) => entry.path_in_schema === "session_id")
+          ?.stats_max_value,
+      ).toBe("session");
+    }
+    const [row] = await query("SELECT * FROM read_parquet(?)", file);
+    expect(row).toMatchObject(
+      Object.fromEntries(
         columns.map((column) => [
           column,
-          column === "metadata" ? `[${JSON.stringify(payload)}]` : payload,
+          column === "metadata" ? JSON.stringify(payload) : payload,
         ]),
-      );
-      const time = new Date("2026-11-15T01:02:03.123Z");
-      const bytes = await encodeFile(table, [
-        {
-          ...values,
-          id: "id",
-          project_id: "project",
-          start_time: time,
-          timestamp: time,
-          session_id: "session",
-        },
-      ]);
-      const reader = await ParquetReader.openBuffer(bytes);
-      try {
-        const metadata = reader.metadata.row_groups[0].columns;
-        for (const column of columns) {
-          expect(
-            metadata.find(
-              (c) => c.meta_data?.path_in_schema.join(".") === column,
-            )?.meta_data?.statistics,
-          ).toBeFalsy();
-        }
-        const timeColumn =
-          table === "traces" || table === "scores" ? "timestamp" : "start_time";
-        expect(
-          metadata.find((c) => c.meta_data?.path_in_schema[0] === timeColumn)
-            ?.meta_data?.statistics?.min_value,
-        ).toBeTruthy();
-        expect(
-          metadata.find((c) => c.meta_data?.path_in_schema[0] === "id")
-            ?.meta_data?.statistics?.min_value,
-        ).toBe("id");
-        if (table === "traces" || table === "observations_v2") {
-          expect(
-            metadata.find(
-              (c) => c.meta_data?.path_in_schema[0] === "session_id",
-            )?.meta_data?.statistics?.max_value,
-          ).toBe("session");
-        }
-        expect(await reader.getCursor([...columns]).next()).toEqual(
-          Object.fromEntries(
-            columns.map((column) => [
-              column,
-              column === "metadata" ? JSON.stringify(payload) : payload,
-            ]),
-          ),
-        );
-      } finally {
-        await reader.close();
-      }
-    },
-  );
+      ),
+    );
+  },
+);
 
-  it("keeps compressible payloads out of the footer and page statistics", async () => {
-    const input = "x".repeat(1024 * 1024);
-    const bytes = await encodeFile("observations_v2", [
-      { id: "large", start_time: new Date(), input },
-    ]);
-    expect(bytes.length).toBeLessThan(input.length / 4);
-    const reader = await ParquetReader.openBuffer(bytes);
-    try {
-      expect(await reader.getCursor(["input"]).next()).toEqual({ input });
-    } finally {
-      await reader.close();
-    }
-  });
-
-  it("preserves signed decimals without emitting incorrectly ordered statistics", async () => {
-    const values = [
-      "-12345678901234567.890123456789",
-      "-1",
-      "0",
-      "0.000000000001",
-      "1",
-      "12345678901234567.890123456789",
-      null,
-    ];
-    const expected = [
-      -12345678901234567890123456789n,
-      -1000000000000n,
-      0n,
-      1n,
-      1000000000000n,
-      12345678901234567890123456789n,
-      null,
-    ];
-    const reader = await encode(
-      values.map((total_cost, i) => ({
-        id: String(i),
-        start_time: new Date(),
-        total_cost,
+parquetTest(
+  "preserves exact signed costs and list nullability",
+  async ({ dir, query }) => {
+    const file = await encode(
+      join(dir, "cost.parquet"),
+      "observations_v2",
+      exportRows,
+      {
+        compression: "zstd",
+      },
+    );
+    expect(
+      await query(
+        "SELECT total_cost, latency, tags FROM read_parquet(?) ORDER BY start_time",
+        file,
+      ),
+    ).toEqual(
+      exportRows.map((row) => ({
+        total_cost: row.total_cost ?? null,
+        latency: row.latency ?? null,
+        tags: row.tags === null ? null : JSON.parse(row.tags),
       })),
     );
-    try {
-      const column = reader.metadata.row_groups[0].columns.find(
-        (c) => c.meta_data?.path_in_schema[0] === "total_cost",
-      );
-      expect(column?.meta_data?.statistics).toBeFalsy();
-      const cursor = reader.getCursor(["total_cost"]);
-      for (const value of expected) {
-        const row = await cursor.next();
-        if (value === null) {
-          expect(row?.total_cost).toBeNull();
-        } else {
-          const bytes = row!.total_cost as Buffer;
-          const unsigned = BigInt(`0x${bytes.toString("hex")}`);
-          expect(bytes[0] & 0x80 ? unsigned - (1n << 128n) : unsigned).toBe(
-            value,
-          );
-        }
-      }
-      expect(await cursor.next()).toBeNull();
-    } finally {
-      await reader.close();
-    }
-  });
+    expect(
+      await query(
+        "SELECT stats_min_value, stats_max_value FROM parquet_metadata(?) WHERE path_in_schema = 'total_cost'",
+        file,
+      ),
+    ).toEqual([{ stats_min_value: null, stats_max_value: null }]);
+  },
+);
 
-  it("writes a 10,000-row group across pages and flushes the remaining row", async () => {
+parquetTest(
+  "keeps a large compressible payload out of uncompressed metadata",
+  async ({ dir, query }) => {
+    const input = "x".repeat(1024 * 1024);
+    const file = await encode(join(dir, "large.parquet"), "observations_v2", [
+      { id: "large", start_time: new Date(), input },
+    ]);
+    expect((await stat(file)).size).toBeLessThan(input.length / 4);
+    expect(await query("SELECT input FROM read_parquet(?)", file)).toEqual([
+      { input },
+    ]);
+  },
+);
+
+parquetTest(
+  "writes a multi-page group of 10,000 rows and flushes the remaining row",
+  async ({ dir, query }) => {
     const start = new Date("2026-11-15T01:02:03.123Z");
     const rows = Array.from({ length: 10_001 }, (_, i) => ({
       id: String(i),
       start_time: start,
-      session_id: i % 2 ? "session" : null,
+      trace_name: i + "-long-trace-name".repeat(9),
       tags: i % 2 ? '["tag",null]' : "[]",
     }));
-    const reader = await encode(rows);
-    try {
-      expect(
-        reader.metadata.row_groups.map((group) => Number(group.num_rows)),
-      ).toEqual([10_000, 1]);
-      const cursor = reader.getCursor();
-      for (let i = 0; i < rows.length; i++) {
-        expect(await cursor.next()).toMatchObject(
-          i % 2
-            ? {
-                id: String(i),
-                session_id: "session",
-                tags: { list: [{ element: "tag" }, { element: null }] },
-              }
-            : { id: String(i), session_id: null, tags: { list: null } },
-        );
-      }
-      expect(await cursor.next()).toBeNull();
-      for (const group of reader.metadata.row_groups) {
-        for (const column of group.columns) {
-          expect(column.column_index_offset).toBeFalsy();
-          expect(column.offset_index_offset).toBeFalsy();
-        }
-      }
-    } finally {
-      await reader.close();
-    }
-  });
+    const file = await encode(
+      join(dir, "multipage.parquet"),
+      "observations_v2",
+      rows,
+    );
+    expect(
+      await query(
+        "SELECT row_group_num_rows FROM parquet_metadata(?) WHERE path_in_schema = 'id' ORDER BY row_group_id",
+        file,
+      ),
+    ).toEqual([{ row_group_num_rows: "10000" }, { row_group_num_rows: "1" }]);
+    const [pageCount] = await query(
+      "SELECT unnest(encoding_stats).count AS pages FROM parquet_metadata(?) WHERE path_in_schema = 'trace_name' AND row_group_id = 0",
+      file,
+    );
+    expect(pageCount.pages).toBeGreaterThan(1);
+    expect(await query("SELECT id, tags FROM read_parquet(?)", file)).toEqual(
+      rows.map(({ id, tags }) => ({ id, tags: JSON.parse(tags) })),
+    );
+  },
+);
 
-  it("accepts an oversized single row and resumes normal byte-limited grouping", async () => {
-    const rows = ["small", "x".repeat(4096), "small"].map((input, i) => ({
+parquetTest.for([
+  [["small", "x".repeat(4096), "small"], 1024, [1, 1, 1]],
+  [Array<string>(3).fill("x".repeat(3 * 1024 * 1024)), 8 * 1024 * 1024, [2, 1]],
+] as const)(
+  "groups rows by estimated input bytes",
+  async ([inputs, targetBytes, sizes], { dir, query }) => {
+    const rows = inputs.map((input, i) => ({
       id: String(i),
       start_time: new Date(),
       input,
     }));
-    const reader = await encode(rows, { maxRows: 100, targetBytes: 1024 });
-    try {
-      expect(
-        reader.metadata.row_groups.map((group) => Number(group.num_rows)),
-      ).toEqual([1, 1, 1]);
-      const cursor = reader.getCursor(["id", "input"]);
-      for (const { id, input } of rows)
-        expect(await cursor.next()).toEqual({ id, input });
-      expect(await cursor.next()).toBeNull();
-    } finally {
-      await reader.close();
-    }
-  });
-
-  it("writes a typed file with the same schema for an empty result", async () => {
-    const empty = await encode([]);
-    const start = new Date("2026-11-15T01:02:03.123Z");
-    const populated = await encode([
+    const file = await encode(
+      join(dir, "groups.parquet"),
+      "observations_v2",
+      rows,
       {
-        id: "span",
-        start_time: start,
-        tags: '["",null,"test"]',
-        metadata: '[{"nested.value":9007199254740993}]',
-        total_cost: "-12345678901234567.890123456789",
+        maxRows: 100,
+        targetBytes,
       },
-    ]);
-    try {
-      expect(Number(empty.getRowCount())).toBe(0);
-      expect(empty.getSchema().fields).toEqual(populated.getSchema().fields);
-      const row = await populated.getCursor().next();
-      expect(row).toMatchObject({
-        id: "span",
-        start_time: start,
-        tags: { list: [{ element: "" }, {}, { element: "test" }] },
-        metadata: '{"nested.value":9007199254740993}',
-        total_cost: Buffer.from("ffffffffd81be4cdb941364e91c67eeb", "hex"),
-      });
-      expect(populated.getSchema().fields.total_cost).toMatchObject({
-        precision: 38,
-        scale: 12,
-      });
-    } finally {
-      await empty.close();
-      await populated.close();
-    }
-  });
-
-  it("propagates a failed upload and aborts the row source", async () => {
-    const failure = new Error("upload failed");
-    const started = Promise.withResolvers<void>();
-    let closed = false;
-    await expect(
-      uploadParquetExport(
-        "scores",
-        async function* (signal) {
-          try {
-            yield { id: "score", project_id: "project", timestamp: new Date() };
-            started.resolve();
-            if (!signal.aborted) await once(signal, "abort");
-            signal.throwIfAborted();
-          } finally {
-            closed = true;
-          }
-        },
-        async (stream) => {
-          for await (const _chunk of stream) {
-            await started.promise;
-            throw failure;
-          }
-        },
-        defaultRowGroups,
-      ),
-    ).rejects.toThrow("upload failed");
-    expect(closed).toBe(true);
-  });
-
-  it("splits large payloads across row groups and preserves their order", async () => {
-    const input = "x".repeat(3 * 1024 * 1024);
-    const reader = await encode(
-      ["one", "two", "three"].map((id) => ({
-        id,
-        input,
-        start_time: new Date(),
-      })),
-      { maxRows: 100, targetBytes: 8 * 1024 * 1024 },
     );
-    try {
-      expect(reader.metadata.row_groups).toHaveLength(2);
-      const cursor = reader.getCursor(["id"]);
-      for (const id of ["one", "two", "three"]) {
-        expect(await cursor.next()).toEqual({ id });
-      }
-      expect(await cursor.next()).toBeNull();
-    } finally {
-      await reader.close();
-    }
-  });
-
-  it("rejects the upload when the row source fails after emitting data", async () => {
-    const failure = new Error("Doris stream failed");
-    const upload = async (stream: AsyncIterable<Buffer>) => {
-      for await (const chunk of stream) {
-        expect(Buffer.isBuffer(chunk)).toBe(true);
-      }
-    };
-    const uploadFinished = vi.fn();
-
-    await expect(
-      uploadParquetExport(
-        "scores",
-        async function* () {
-          yield { id: "score", project_id: "project", timestamp: new Date() };
-          throw failure;
-        },
-        (stream) => upload(stream).then(uploadFinished),
-        defaultRowGroups,
+    expect(
+      await query(
+        "SELECT row_group_num_rows FROM parquet_metadata(?) WHERE path_in_schema = 'id' ORDER BY row_group_id",
+        file,
       ),
-    ).rejects.toBe(failure);
-    expect(uploadFinished).not.toHaveBeenCalled();
-  });
+    ).toEqual(sizes.map((size) => ({ row_group_num_rows: String(size) })));
+    expect(await query("SELECT id, input FROM read_parquet(?)", file)).toEqual(
+      rows.map(({ id, input }) => ({ id, input })),
+    );
+  },
+);
+
+it.each([false, true])(
+  "pauses row consumption while the upload is backpressured (fails: %s)",
+  async (fails) => {
+    const firstRow = Promise.withResolvers<void>();
+    const failure = new Error("upload failed while waiting for drain");
+    let pulled = 0;
+    const upload = uploadParquetExport(
+      "observations_v2",
+      async function* () {
+        for (let i = 0; i < 3; i++) {
+          pulled++;
+          firstRow.resolve();
+          yield {
+            id: String(i),
+            start_time: new Date(),
+            input: randomBytes(128 * 1024).toString("base64"),
+          };
+        }
+      },
+      async (stream) => {
+        await firstRow.promise;
+        await setImmediate();
+        expect(pulled).toBe(1);
+        if (fails) throw failure;
+        for await (const chunk of stream) {
+          expect(Buffer.isBuffer(chunk)).toBe(true);
+        }
+      },
+      { ...defaults, maxRows: 1, compression: "zstd" },
+    );
+    if (fails) {
+      await expect(upload).rejects.toBe(failure);
+    } else {
+      await upload;
+    }
+    expect(pulled).toBe(fails ? 1 : 3);
+  },
+);
+
+it("gives the event loop a turn between row groups on a fast upload", async () => {
+  const tick = vi.fn();
+  await uploadParquetExport(
+    "scores",
+    async function* () {
+      const pending = setImmediate().then(tick);
+      yield { id: "first", project_id: "project", timestamp: new Date() };
+      expect(tick).toHaveBeenCalledOnce();
+      await pending;
+      yield { id: "second", project_id: "project", timestamp: new Date() };
+    },
+    async (stream) => {
+      for await (const _chunk of stream) {
+        // Read immediately so the small groups do not fill the stream buffer.
+      }
+    },
+    { ...defaults, maxRows: 1 },
+  );
+});
+
+it("propagates a failed upload and aborts the row source", async () => {
+  const failure = new Error("upload failed");
+  const started = Promise.withResolvers<void>();
+  let closed = false;
+  await expect(
+    uploadParquetExport(
+      "scores",
+      async function* (signal) {
+        try {
+          yield { id: "score", project_id: "project", timestamp: new Date() };
+          started.resolve();
+          if (!signal.aborted) await once(signal, "abort");
+          signal.throwIfAborted();
+        } finally {
+          closed = true;
+        }
+      },
+      async (stream) => {
+        for await (const _chunk of stream) {
+          await started.promise;
+          throw failure;
+        }
+      },
+      defaults,
+    ),
+  ).rejects.toBe(failure);
+  expect(closed).toBe(true);
+});
+
+it("rejects the upload when the row source fails after emitting data", async () => {
+  const failure = new Error("Doris stream failed");
+  const uploadFinished = vi.fn();
+  await expect(
+    uploadParquetExport(
+      "scores",
+      async function* () {
+        yield { id: "score", project_id: "project", timestamp: new Date() };
+        throw failure;
+      },
+      async (stream) => {
+        for await (const chunk of stream) {
+          expect(Buffer.isBuffer(chunk)).toBe(true);
+        }
+        uploadFinished();
+      },
+      { ...defaults, maxRows: 1 },
+    ),
+  ).rejects.toBe(failure);
+  expect(uploadFinished).not.toHaveBeenCalled();
 });

@@ -292,6 +292,15 @@ const EnvSchema = z.object({
     .min(5)
     .max(100)
     .optional(),
+  LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_COMPRESSION: z
+    .enum(["snappy", "zstd"])
+    .default("snappy"),
+  LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_ZSTD_LEVEL: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(22)
+    .default(3),
   LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_ROW_GROUP_MAX_ROWS: z.coerce
     .number()
     .int()

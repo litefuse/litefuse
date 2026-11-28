@@ -1,22 +1,26 @@
+import { once } from "node:events";
 import { PassThrough, type Readable } from "node:stream";
-import { ParquetWriter } from "@dsnp/parquetjs";
+import { setImmediate } from "node:timers/promises";
+import { constants, zstdCompressSync } from "node:zlib";
 import {
   type BlobExportRow,
   type BlobExportTable,
-  parquetRow,
+  parquetColumns,
   parquetSchema,
 } from "./parquetSchema";
 
-type ParquetRowGroupOptions = {
+export type ParquetExportOptions = {
   maxRows: number;
   targetBytes: number;
+  compression: "snappy" | "zstd";
+  zstdLevel: number;
 };
 
 export async function uploadParquetExport(
   table: BlobExportTable,
   readRows: (signal: AbortSignal) => AsyncIterable<BlobExportRow>,
   upload: (stream: Readable) => Promise<void>,
-  rowGroups: ParquetRowGroupOptions,
+  { maxRows, targetBytes, compression, zstdLevel }: ParquetExportOptions,
 ) {
   const output = new PassThrough();
   const controller = new AbortController();
@@ -25,27 +29,49 @@ export async function uploadParquetExport(
   output.on("error", () => {});
 
   const producer = (async () => {
-    const writer = await ParquetWriter.openStream(
-      parquetSchema(table),
-      // The writer only calls write/end but types their return values as fs.WriteStream.
-      output as unknown as Parameters<typeof ParquetWriter.openStream>[1],
-      {
-        useDataPageV2: false,
-        // parquetjs 1.8.8 writes incorrect offsets for multi-page row groups.
-        pageIndex: false,
+    const { ByteWriter, ParquetWriter } = await import("hyparquet-writer");
+    const sink = new ByteWriter();
+    const writer = new ParquetWriter({
+      writer: sink,
+      schema: parquetSchema(table),
+      codec: compression === "zstd" ? "ZSTD" : "SNAPPY",
+      compressors: {
+        ZSTD: (bytes) =>
+          zstdCompressSync(bytes, {
+            params: { [constants.ZSTD_c_compressionLevel]: zstdLevel },
+          }),
       },
-    );
+      statisticsTruncateLength: Infinity,
+    });
+
+    async function flushOutput() {
+      signal.throwIfAborted();
+      const { buffer, byteOffset, byteLength } = sink.getBytes();
+      // The stream may still reference these bytes after write returns. Keep the
+      // file offset, but give the next group separate backing storage.
+      sink.buffer = new ArrayBuffer(1024);
+      sink.view = new DataView(sink.buffer);
+      sink.index = 0;
+      if (!output.write(Buffer.from(buffer, byteOffset, byteLength))) {
+        await once(output, "drain", { signal });
+      }
+    }
+
+    await flushOutput();
     let group: BlobExportRow[] = [];
     let groupBytes = 0;
 
-    async function flush() {
-      writer.setRowGroupSize(group.length);
-      for (const row of group) {
-        signal.throwIfAborted();
-        await writer.appendRow(parquetRow(table, row));
-      }
+    async function flushGroup() {
+      signal.throwIfAborted();
+      await writer.write({
+        columnData: parquetColumns(table, group),
+        rowGroupSize: group.length,
+      });
       group = [];
       groupBytes = 0;
+      await flushOutput();
+      // Encoding is synchronous, even when the upload drains immediately.
+      await setImmediate(undefined, { signal });
     }
 
     for await (const row of readRows(signal)) {
@@ -55,21 +81,20 @@ export async function uploadParquetExport(
           size + (typeof value === "string" ? Buffer.byteLength(value) : 8),
         0,
       );
-      if (group.length > 0 && groupBytes + bytes > rowGroups.targetBytes) {
-        await flush();
+      if (group.length > 0 && groupBytes + bytes > targetBytes) {
+        await flushGroup();
       }
       group.push(row);
       groupBytes += bytes;
-      if (
-        group.length >= rowGroups.maxRows ||
-        groupBytes >= rowGroups.targetBytes
-      ) {
-        await flush();
+      if (group.length >= maxRows || groupBytes >= targetBytes) {
+        await flushGroup();
       }
     }
-    if (group.length > 0) await flush();
+    if (group.length > 0) await flushGroup();
     signal.throwIfAborted();
-    await writer.close();
+    await writer.finish();
+    await flushOutput();
+    output.end();
   })();
   const consumer = Promise.resolve().then(() => upload(output));
 

@@ -14,8 +14,20 @@ A table with no rows in an eligible window produces a zero-row file with its
 schema. Both ends of the time window are inclusive, so records on the shared
 boundary can appear in adjacent files.
 
-Parquet uses internal Snappy compression. The integration's gzip flag and
-observation field groups have no effect on the Parquet files.
+## Compression
+
+Parquet uses internal Snappy compression by default. The integration's gzip
+flag and observation field groups have no effect on Parquet files.
+
+| Worker environment variable                        | Default  | Accepted values           |
+| -------------------------------------------------- | -------- | ------------------------- |
+| `LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_COMPRESSION` | `snappy` | `snappy`, `zstd`          |
+| `LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_ZSTD_LEVEL`  | `3`      | Integers from `1` to `22` |
+
+Set the compression to `zstd` on the worker and restart it to use ZSTD for
+subsequent exports. The level applies only to ZSTD. Higher levels can reduce
+object size and increase worker CPU usage. DuckDB detects the codec in each
+file, so the same `read_parquet` query can read old and new files together.
 
 ## S3 upload part size
 
@@ -51,10 +63,9 @@ where those columns exist. This avoids repeating potentially large text values
 in uncompressed metadata. Time columns, identifiers, and other filter columns
 retain their statistics.
 
-`total_cost` retains its exact `DECIMAL(38,12)` values, but its statistics are
-disabled because the current Parquet writer compares decimal bytes without
-accounting for their sign. Readers must scan candidate groups to filter this
-column rather than relying on its min/max. Page indexes remain disabled.
+`total_cost` retains its exact `DECIMAL(38,12)` values and omits min/max
+statistics. Readers scan candidate groups to filter this column. Page indexes
+are disabled.
 
 ## Schema
 

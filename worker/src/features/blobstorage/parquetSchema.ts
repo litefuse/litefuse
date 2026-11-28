@@ -1,31 +1,49 @@
-import { ParquetSchema } from "@dsnp/parquetjs";
+import type { ParquetWriter } from "hyparquet-writer";
 
-const text = { type: "UTF8", optional: true, compression: "SNAPPY" } as const;
+type SchemaElement = ConstructorParameters<
+  typeof ParquetWriter
+>[0]["schema"][number];
+
+const text = { type: "BYTE_ARRAY", converted_type: "UTF8" } as const;
 // Full string min/max values are repeated in uncompressed Parquet metadata.
 const largeText = { ...text, statistics: false } as const;
-const requiredText = { ...text, optional: false };
-const timestamp = { ...text, type: "TIMESTAMP_MILLIS" } as const;
-const promptVersion = { ...text, type: "INT32" } as const;
-const boolean = { ...text, type: "BOOLEAN" } as const;
+const requiredText = { ...text, repetition_type: "REQUIRED" } as const;
+const timestamp = {
+  type: "INT64",
+  converted_type: "TIMESTAMP_MILLIS",
+} as const;
+const requiredTimestamp = {
+  ...timestamp,
+  repetition_type: "REQUIRED",
+} as const;
+const promptVersion = { type: "INT32" } as const;
+const boolean = { type: "BOOLEAN" } as const;
 const tags = {
-  type: "LIST",
-  optional: true,
-  fields: { list: { repeated: true, fields: { element: text } } },
+  converted_type: "LIST",
+  num_children: 1,
+  children: [
+    { name: "list", repetition_type: "REPEATED", num_children: 1 },
+    { name: "element", repetition_type: "OPTIONAL", ...text },
+  ],
 } as const;
 const cost = {
-  ...text,
-  type: "DECIMAL",
-  typeLength: 16,
+  type: "FIXED_LEN_BYTE_ARRAY",
+  converted_type: "DECIMAL",
+  type_length: 16,
   precision: 38,
   scale: 12,
-  // parquetjs compares DECIMAL buffers as unsigned bytes, reversing signed bounds.
   statistics: false,
 } as const;
+
+type ExportField = Omit<SchemaElement, "name"> & {
+  children?: readonly SchemaElement[];
+  statistics?: boolean;
+};
 
 const fields = {
   traces: {
     id: text,
-    timestamp: { ...timestamp, optional: false },
+    timestamp: requiredTimestamp,
     name: text,
     environment: text,
     project_id: requiredText,
@@ -47,7 +65,7 @@ const fields = {
     environment: text,
     type: text,
     parent_observation_id: text,
-    start_time: { ...timestamp, optional: false },
+    start_time: requiredTimestamp,
     end_time: timestamp,
     name: text,
     metadata: largeText,
@@ -78,11 +96,11 @@ const fields = {
     release: text,
     trace_name: text,
     total_cost: cost,
-    latency: { ...text, type: "INT64" },
+    latency: { type: "INT64" },
     input: largeText,
     output: largeText,
     metadata: largeText,
-    start_time: { ...timestamp, optional: false },
+    start_time: requiredTimestamp,
     end_time: timestamp,
     model: text,
     prompt_name: text,
@@ -93,47 +111,64 @@ const fields = {
   },
   scores: {
     id: text,
-    timestamp: { ...timestamp, optional: false },
+    timestamp: requiredTimestamp,
     project_id: requiredText,
     environment: text,
     trace_id: text,
     observation_id: text,
     name: text,
-    value: { ...text, type: "FLOAT" },
+    value: { type: "FLOAT" },
     source: text,
     comment: largeText,
     data_type: text,
     string_value: largeText,
   },
-} as const;
+} as const satisfies Record<string, Record<string, ExportField>>;
 
 export type BlobExportTable = keyof typeof fields;
 export type BlobExportRow = Record<string, unknown>;
 
-export function parquetSchema(table: BlobExportTable) {
-  return new ParquetSchema(fields[table]);
+export function parquetSchema(table: BlobExportTable): SchemaElement[] {
+  const columns = Object.entries<ExportField>(fields[table]);
+  return [
+    { name: "root", num_children: columns.length },
+    ...columns.flatMap(([name, { children = [], statistics, ...field }]) => [
+      { name, repetition_type: "OPTIONAL" as const, ...field },
+      ...children,
+    ]),
+  ];
 }
 
-export function parquetRow(table: BlobExportTable, row: BlobExportRow) {
-  return Object.fromEntries(
-    Object.entries(fields[table]).map(([column, field]) => {
-      const value = row[column];
+export function parquetColumns(table: BlobExportTable, rows: BlobExportRow[]) {
+  return Object.entries<ExportField>(fields[table]).map(([name, field]) => ({
+    name,
+    statistics: field.statistics,
+    offsetIndex: false,
+    data: rows.map((row) => {
+      const value = row[name];
       if (value == null) {
-        if (!field.optional)
-          throw new Error(`Missing Parquet column ${column}`);
-        return [column, null];
+        if (field.repetition_type === "REQUIRED")
+          throw new Error(`Missing Parquet column ${name}`);
+        return null;
       }
 
-      const converted = convertField(column, field.type, value);
-      if (converted === undefined) {
-        throw new Error(`Invalid value for Parquet column ${column}`);
-      }
-      return [column, converted];
+      const converted = convertField(
+        name,
+        field.converted_type ?? field.type,
+        value,
+      );
+      if (converted === undefined)
+        throw new Error(`Invalid value for Parquet column ${name}`);
+      return converted;
     }),
-  );
+  }));
 }
 
-function convertField(column: string, type: string, value: unknown) {
+function convertField(
+  column: string,
+  type: string | undefined,
+  value: unknown,
+) {
   switch (type) {
     case "UTF8":
       if (typeof value !== "string") return;
@@ -151,11 +186,7 @@ function convertField(column: string, type: string, value: unknown) {
           (element) => element === null || typeof element === "string",
         )
       ) {
-        return {
-          list: elements.map((element) =>
-            element === null ? {} : { element },
-          ),
-        };
+        return elements;
       }
       return;
     }
@@ -190,9 +221,8 @@ function convertField(column: string, type: string, value: unknown) {
       const match = /^(-?)(\d{1,26})(?:\.(\d{1,12}))?$/.exec(value);
       if (!match) return;
       const [, sign, integral, fraction = ""] = match;
-      const scaled = BigInt(sign + integral + fraction.padEnd(12, "0"));
-      const hex = BigInt.asUintN(128, scaled).toString(16).padStart(32, "0");
-      return Buffer.from(hex, "hex");
+      // The writer takes an already-scaled bigint and keeps every digit.
+      return BigInt(sign + integral + fraction.padEnd(12, "0"));
     }
   }
 }

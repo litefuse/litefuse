@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { ParquetReader } from "@dsnp/parquetjs";
+import { DuckDBConnection } from "@duckdb/node-api";
 import type { Job } from "bullmq";
 import { expect, it } from "vitest";
 import { prisma } from "@langfuse/shared/src/db";
@@ -55,6 +58,17 @@ it.skipIf(
     const now = new Date();
     const windowEnd = new Date(now.getTime() - 30 * 60_000);
     const startTime = new Date(windowEnd.getTime() - 10_123);
+    const dir = await mkdtemp(join(tmpdir(), "litefuse-parquet-integration-"));
+    const duckdb = await DuckDBConnection.create();
+
+    async function queryParquet(sql: string, path: string) {
+      const result = await duckdb.runAndReadAll(sql, [path]);
+      try {
+        return result.getRowObjectsJson();
+      } finally {
+        result.closeSync();
+      }
+    }
 
     try {
       await commandDoris({
@@ -134,43 +148,53 @@ it.skipIf(
           }),
         );
         expect(object.ContentType).toBe("application/vnd.apache.parquet");
-        const bytes = Buffer.from(await object.Body!.transformToByteArray());
-        const reader = await ParquetReader.openBuffer(bytes);
-        try {
-          const cursor = reader.getCursor();
-          if (table === "scores") {
-            expect(Number(reader.getRowCount())).toBe(0);
-            expect(reader.getSchema().fields).toHaveProperty("timestamp");
-          } else {
-            const row = await cursor.next();
+        const path = join(dir, `${table}.parquet`);
+        await writeFile(path, await object.Body!.transformToByteArray());
+        const timeColumn =
+          table === "traces" || table === "scores" ? "timestamp" : "start_time";
+        const rows = await queryParquet(
+          `SELECT *, epoch_ms(${timeColumn}) AS epoch FROM read_parquet(?)`,
+          path,
+        );
+        if (table === "scores") {
+          expect(rows).toEqual([]);
+        } else {
+          expect(rows).toHaveLength(1);
+          const [row] = rows;
+          expect(row).toMatchObject({
+            id: table === "traces" ? "trace" : "span",
+            epoch: String(startTime.getTime()),
+            metadata: '{"request.source":"test"}',
+          });
+          expect(
+            await queryParquet(
+              "SELECT DISTINCT compression FROM parquet_metadata(?)",
+              path,
+            ),
+          ).toEqual([
+            {
+              compression:
+                env.LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_COMPRESSION.toUpperCase(),
+            },
+          ]);
+          if (table === "observations") {
             expect(row).toMatchObject({
-              id: table === "traces" ? "trace" : "span",
-              [table === "traces" ? "timestamp" : "start_time"]: startTime,
-              metadata: '{"request.source":"test"}',
+              usage_details: '{"input":"9007199254740993"}',
+              cost_details: '{"total":"0.000000000001"}',
             });
-            if (table === "observations") {
-              expect(row).toMatchObject({
-                usage_details: '{"input":"9007199254740993"}',
-                cost_details: '{"total":"0.000000000001"}',
-              });
-            }
-            if (table === "observations_v2") {
-              expect(row).toMatchObject({
-                tags: { list: [{ element: "tag" }, { element: "" }] },
-                total_cost: Buffer.from(
-                  "00000000000000000000000000000001",
-                  "hex",
-                ),
-              });
-              expect(reader.getSchema().fields.total_cost).toMatchObject({
-                precision: 38,
-                scale: 12,
-              });
-            }
           }
-          expect(await cursor.next()).toBeNull();
-        } finally {
-          await reader.close();
+          if (table === "observations_v2") {
+            expect(row).toMatchObject({
+              tags: ["tag", ""],
+              total_cost: "0.000000000001",
+            });
+            expect(
+              await queryParquet(
+                "SELECT precision, scale FROM parquet_schema(?) WHERE name = 'total_cost'",
+                path,
+              ),
+            ).toEqual([{ precision: "38", scale: "12" }]);
+          }
         }
       }
       expect(
@@ -208,6 +232,8 @@ it.skipIf(
       }
     } finally {
       s3.destroy();
+      duckdb.closeSync();
+      await rm(dir, { recursive: true });
       await commandDoris({ query: `DROP TABLE IF EXISTS ${spans}` });
       const files = await storage.listFiles(prefix);
       if (files.length)

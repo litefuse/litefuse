@@ -227,6 +227,8 @@ const processBlobStorageExport = async (config: {
         (signal) => readRows({ parquet: true, signal }),
         upload,
         {
+          compression: env.LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_COMPRESSION,
+          zstdLevel: env.LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_ZSTD_LEVEL,
           maxRows: env.LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_ROW_GROUP_MAX_ROWS,
           targetBytes:
             env.LITEFUSE_BLOB_STORAGE_EXPORT_PARQUET_ROW_GROUP_TARGET_BYTES,
