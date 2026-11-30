@@ -9,6 +9,12 @@ import { ApiAuthService } from "@/src/features/public-api/server/apiAuth";
 import { redis } from "@langfuse/shared/src/server";
 import { createAndAddApiKeysToDb } from "@langfuse/shared/src/server/auth/apiKeys";
 import { StringNoHTML } from "@langfuse/shared";
+import { TRPCError } from "@trpc/server";
+import {
+  API_KEY_PERMISSIONS_DISABLED_MESSAGE,
+  ApiKeyPermissionSchema,
+  isApiKeyPermissionCreatable,
+} from "@/src/features/public-api/server/apiKeyPermissions";
 
 export const projectApiKeysRouter = createTRPCRouter({
   byProjectId: protectedProjectProcedure
@@ -37,6 +43,7 @@ export const projectApiKeysRouter = createTRPCRouter({
           note: true,
           publicKey: true,
           displaySecretKey: true,
+          permission: true,
         },
         orderBy: {
           createdAt: "asc",
@@ -48,6 +55,7 @@ export const projectApiKeysRouter = createTRPCRouter({
       z.object({
         projectId: z.string(),
         note: StringNoHTML.optional(),
+        permission: ApiKeyPermissionSchema.default("FULL"),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -56,12 +64,19 @@ export const projectApiKeysRouter = createTRPCRouter({
         projectId: input.projectId,
         scope: "apiKeys:CUD",
       });
+      if (!isApiKeyPermissionCreatable(input.permission)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: API_KEY_PERMISSIONS_DISABLED_MESSAGE,
+        });
+      }
 
       const apiKeyMeta = await createAndAddApiKeysToDb({
         prisma: ctx.prisma,
         entityId: input.projectId,
         note: input.note,
         scope: "PROJECT",
+        permission: input.permission,
       });
 
       await auditLog({
@@ -69,6 +84,7 @@ export const projectApiKeysRouter = createTRPCRouter({
         resourceType: "apiKey",
         resourceId: apiKeyMeta.id,
         action: "create",
+        after: { permission: apiKeyMeta.permission },
       });
 
       return apiKeyMeta;

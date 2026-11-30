@@ -4,11 +4,17 @@ import { logger, type ApiAccessScope } from "@langfuse/shared/src/server";
 import { auditLog } from "@/src/features/audit-logs/auditLog";
 import { createAndAddApiKeysToDb } from "@langfuse/shared/src/server/auth/apiKeys";
 import { z } from "zod/v4";
+import {
+  API_KEY_PERMISSIONS_DISABLED_MESSAGE,
+  ApiKeyPermissionSchema,
+  isApiKeyPermissionCreatable,
+} from "@/src/features/public-api/server/apiKeyPermissions";
 
 const CreateProjectApiKeyBody = z.object({
   note: z.string().optional(),
   publicKey: z.string().optional(),
   secretKey: z.string().optional(),
+  permission: ApiKeyPermissionSchema.default("FULL"),
 });
 
 /**
@@ -29,7 +35,13 @@ export async function createProjectApiKey(
     });
   }
 
-  const { note, publicKey, secretKey } = parsed.data;
+  const { note, publicKey, secretKey, permission } = parsed.data;
+
+  if (!isApiKeyPermissionCreatable(permission)) {
+    return res.status(400).json({
+      message: API_KEY_PERMISSIONS_DISABLED_MESSAGE,
+    });
+  }
 
   if (publicKey || secretKey) {
     if (!publicKey || !secretKey) {
@@ -58,6 +70,7 @@ export async function createProjectApiKey(
       entityId: projectId,
       note,
       scope: "PROJECT",
+      permission,
       predefinedKeys:
         publicKey && secretKey ? { publicKey, secretKey } : undefined,
     });
@@ -69,6 +82,7 @@ export async function createProjectApiKey(
       resourceType: "apiKey",
       resourceId: apiKeyMeta.id,
       action: "create",
+      after: { permission: apiKeyMeta.permission },
     });
 
     logger.info(`Created API key ${apiKeyMeta.id} for project ${projectId}`);

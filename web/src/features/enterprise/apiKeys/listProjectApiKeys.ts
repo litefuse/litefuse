@@ -19,6 +19,7 @@ export async function listProjectApiKeys(
       note: true,
       publicKey: true,
       displaySecretKey: true,
+      permission: true,
     },
     orderBy: { createdAt: "asc" },
   });

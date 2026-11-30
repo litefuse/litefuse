@@ -6,14 +6,22 @@ import { prisma } from "@langfuse/shared/src/db";
 import {
   redis,
   type AuthHeaderValidVerificationResult,
+  type ProjectApiAccessLevel,
+  authorizeApiKeyAction,
+  isProjectApiAccessLevel,
   traceException,
   logger,
 } from "@langfuse/shared/src/server";
+import { type ProjectScope } from "@/src/features/rbac/constants/projectAccessRights";
 import { type RateLimitResource } from "@langfuse/shared";
 import { RateLimitService } from "@/src/features/public-api/server/RateLimitService";
 import { contextWithLangfuseProps } from "@langfuse/shared/src/server";
 import * as opentelemetry from "@opentelemetry/api";
 import { env } from "@/src/env.mjs";
+
+type ProjectApiAuth = AuthHeaderValidVerificationResult & {
+  scope: { projectId: string; accessLevel: ProjectApiAccessLevel };
+};
 
 type RouteConfig<
   TQuery extends ZodType<any>,
@@ -21,6 +29,8 @@ type RouteConfig<
   TResponse extends ZodType<any>,
 > = {
   name: string;
+  /** Permission the API key needs to call this route. */
+  action: ProjectScope;
   querySchema?: TQuery;
   bodySchema?: TBody;
   responseSchema: TResponse;
@@ -45,9 +55,7 @@ type RouteConfig<
     body: z.infer<TBody>;
     req: NextApiRequest;
     res: NextApiResponse;
-    auth: AuthHeaderValidVerificationResult & {
-      scope: { projectId: string; accessLevel: "project" };
-    };
+    auth: ProjectApiAuth;
   }) => Promise<z.infer<TResponse>>;
 };
 
@@ -61,11 +69,9 @@ type RouteConfig<
  * @returns An auth scope object with project-level access
  * @throws Error with appropriate message if authentication fails
  */
-async function verifyBasicAuth(authHeader: string | undefined): Promise<
-  AuthHeaderValidVerificationResult & {
-    scope: { projectId: string; accessLevel: "project" };
-  }
-> {
+async function verifyBasicAuth(
+  authHeader: string | undefined,
+): Promise<ProjectApiAuth> {
   const regularAuth = await new ApiAuthService(
     prisma,
     redis,
@@ -75,7 +81,7 @@ async function verifyBasicAuth(authHeader: string | undefined): Promise<
     throw { status: 401, message: regularAuth.error };
   }
 
-  if (regularAuth.scope.accessLevel !== "project") {
+  if (!isProjectApiAccessLevel(regularAuth.scope.accessLevel)) {
     throw {
       status: 401,
       message: "Access denied - need to use basic auth with secret key",
@@ -90,9 +96,7 @@ async function verifyBasicAuth(authHeader: string | undefined): Promise<
     };
   }
 
-  return regularAuth as AuthHeaderValidVerificationResult & {
-    scope: { projectId: string; accessLevel: "project" };
-  };
+  return regularAuth as ProjectApiAuth;
 }
 
 /**
@@ -111,12 +115,9 @@ async function verifyBasicAuth(authHeader: string | undefined): Promise<
  * @returns An auth scope object if successful, null if admin auth is not being attempted
  * @throws Error with appropriate status code if admin auth fails
  */
-async function verifyAdminApiKeyAuth(req: NextApiRequest): Promise<
-  | (AuthHeaderValidVerificationResult & {
-      scope: { projectId: string; accessLevel: "project" };
-    })
-  | null
-> {
+async function verifyAdminApiKeyAuth(
+  req: NextApiRequest,
+): Promise<ProjectApiAuth | null> {
   const authHeader = req.headers.authorization;
   const adminApiKeyHeader = req.headers["x-langfuse-admin-api-key"];
   const projectIdHeader = req.headers["x-langfuse-project-id"];
@@ -211,11 +212,7 @@ async function verifyAdminApiKeyAuth(req: NextApiRequest): Promise<
 export async function verifyAuth(
   req: NextApiRequest,
   isAdminApiKeyAuthAllowed: boolean,
-): Promise<
-  AuthHeaderValidVerificationResult & {
-    scope: { projectId: string; accessLevel: "project" };
-  }
-> {
+): Promise<ProjectApiAuth> {
   if (isAdminApiKeyAuthAllowed) {
     // Try admin API key authentication first
     const adminAuth = await verifyAdminApiKeyAuth(req);
@@ -239,9 +236,7 @@ export const createAuthedProjectAPIRoute = <
   routeConfig: RouteConfig<TQuery, TBody, TResponse>,
 ): ((req: NextApiRequest, res: NextApiResponse) => Promise<void>) => {
   return async (req: NextApiRequest, res: NextApiResponse) => {
-    let auth: AuthHeaderValidVerificationResult & {
-      scope: { projectId: string; accessLevel: "project" };
-    };
+    let auth: ProjectApiAuth;
 
     // Verify authentication (basic or admin API key)
     try {
@@ -255,6 +250,16 @@ export const createAuthedProjectAPIRoute = <
 
       res.status(statusCode).json({ message });
 
+      return;
+    }
+
+    const authorization = authorizeApiKeyAction({
+      principal: auth.scope,
+      action: routeConfig.action,
+      resource: { projectId: auth.scope.projectId },
+    });
+    if (!authorization.allowed) {
+      res.status(403).json({ message: authorization.message });
       return;
     }
 
@@ -293,9 +298,7 @@ export const createAuthedProjectAPIRoute = <
         body,
         req,
         res,
-        auth: auth as AuthHeaderValidVerificationResult & {
-          scope: { projectId: string; accessLevel: "project" };
-        },
+        auth,
       });
 
       if (env.NODE_ENV === "development" && routeConfig.responseSchema) {

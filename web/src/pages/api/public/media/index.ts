@@ -10,11 +10,7 @@ import {
 } from "@/src/features/media/validation";
 import { createAuthedProjectAPIRoute } from "@/src/features/public-api/server/createAuthedProjectAPIRoute";
 import { withMiddlewares } from "@/src/features/public-api/server/withMiddlewares";
-import {
-  ForbiddenError,
-  InternalServerError,
-  InvalidRequestError,
-} from "@langfuse/shared";
+import { InternalServerError, InvalidRequestError } from "@langfuse/shared";
 import { prisma } from "@langfuse/shared/src/db";
 import { logger, instrumentAsync } from "@langfuse/shared/src/server";
 import { throwIfIngestionSuspended } from "@/src/features/public-api/server/ingestionSuspension";
@@ -22,14 +18,13 @@ import { throwIfIngestionSuspended } from "@/src/features/public-api/server/inge
 export default withMiddlewares({
   POST: createAuthedProjectAPIRoute({
     name: "Get Media Upload URL",
+    action: "media:create",
     bodySchema: GetMediaUploadUrlQuerySchema,
     responseSchema: GetMediaUploadUrlResponseSchema,
     successStatusCode: 201,
     rateLimitResource: "ingestion",
     fn: async ({ body, auth }) => {
       throwIfIngestionSuspended(auth.scope);
-      if (auth.scope.accessLevel !== "project") throw new ForbiddenError();
-
       const { projectId } = auth.scope;
       const {
         contentType,
