@@ -17,7 +17,7 @@ const getPromptNameHandler = async (
   req: NextApiRequest,
   res: NextApiResponse,
 ) => {
-  const authCheck = await authorizePromptRequestOrThrow(req);
+  const authCheck = await authorizePromptRequestOrThrow(req, "prompts:read");
 
   const rateLimitCheck = await RateLimitService.getInstance().rateLimitRequest(
     authCheck.scope,
@@ -62,7 +62,7 @@ const deletePromptNameHandler = async (
   req: NextApiRequest,
   res: NextApiResponse,
 ) => {
-  const authCheck = await authorizePromptRequestOrThrow(req);
+  const authCheck = await authorizePromptRequestOrThrow(req, "prompts:CUD");
 
   const rateLimitCheck = await RateLimitService.getInstance().rateLimitRequest(
     authCheck.scope,

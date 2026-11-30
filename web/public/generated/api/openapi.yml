@@ -4259,6 +4259,13 @@ paths:
                   description: >-
                     Optional predefined secret key. Must start with 'sk-lf-'. If
                     provided, publicKey must also be provided.
+                permission:
+                  $ref: '#/components/schemas/ApiKeyPermission'
+                  nullable: true
+                  description: >-
+                    Permission level of the key. Defaults to FULL. INGESTION and
+                    VIEWER require LITEFUSE_API_KEY_PERMISSIONS_ENABLED=true on
+                    the server. Cannot be changed after creation.
   /api/public/projects/{projectId}/apiKeys/{apiKeyId}:
     delete:
       description: Delete an API key for a project (requires organization-scoped API key)
@@ -10065,11 +10072,30 @@ components:
           type: string
         displaySecretKey:
           type: string
+        permission:
+          $ref: '#/components/schemas/ApiKeyPermission'
       required:
         - id
         - createdAt
         - publicKey
         - displaySecretKey
+        - permission
+    ApiKeyPermission:
+      title: ApiKeyPermission
+      type: string
+      enum:
+        - FULL
+        - INGESTION
+        - VIEWER
+      description: >
+        Permission level of a project API key.
+
+        FULL: read and write all project data.
+
+        INGESTION: send traces, scores and media; cannot read, change or delete
+        data.
+
+        VIEWER: read project data; cannot write, change or delete data.
     ApiKeyResponse:
       title: ApiKeyResponse
       type: object
@@ -10089,12 +10115,15 @@ components:
         note:
           type: string
           nullable: true
+        permission:
+          $ref: '#/components/schemas/ApiKeyPermission'
       required:
         - id
         - createdAt
         - publicKey
         - secretKey
         - displaySecretKey
+        - permission
     ApiKeyDeletionResponse:
       title: ApiKeyDeletionResponse
       type: object

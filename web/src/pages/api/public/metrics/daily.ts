@@ -12,6 +12,7 @@ import {
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Daily Metrics",
+    action: "metrics:read",
     querySchema: GetMetricsDailyV1Query,
     responseSchema: GetMetricsDailyV1Response,
     rateLimitResource: "public-api-daily-metrics-legacy",

@@ -11,6 +11,7 @@ import { LangfuseNotFoundError } from "@langfuse/shared";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "get-dataset-runs",
+    action: "datasets:read",
     querySchema: GetDatasetRunsV1Query,
     responseSchema: GetDatasetRunsV1Response,
     rateLimitResource: "datasets",

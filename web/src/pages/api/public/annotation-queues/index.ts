@@ -12,6 +12,7 @@ import { InvalidRequestError, MethodNotAllowedError } from "@langfuse/shared";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get annotation queues",
+    action: "annotationQueues:read",
     querySchema: GetAnnotationQueuesQuery,
     responseSchema: GetAnnotationQueuesResponse,
     fn: async ({ query, auth }) => {
@@ -59,6 +60,7 @@ export default withMiddlewares({
 
   POST: createAuthedProjectAPIRoute({
     name: "Create annotation queue",
+    action: "annotationQueues:CUD",
     bodySchema: CreateAnnotationQueueBody,
     responseSchema: CreateAnnotationQueueResponse,
     fn: async ({ body, auth }) => {

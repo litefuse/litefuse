@@ -53,6 +53,9 @@ export * from "./features/scoreConfigs";
 // comments
 export * from "./features/comments/types";
 
+// rbac
+export * from "./features/rbac/projectAccessRights";
+
 // experiments
 export * from "./features/experiments/utils";
 

@@ -1,4 +1,4 @@
-import { PrismaClient, ApiKeyScope } from "@prisma/client";
+import { PrismaClient, ApiKeyScope, ApiKeyPermission } from "@prisma/client";
 import { compare, hash } from "bcryptjs";
 import { randomUUID } from "crypto";
 import * as crypto from "crypto";
@@ -40,6 +40,7 @@ export async function createAndAddApiKeysToDb(p: {
   prisma: PrismaClient;
   entityId: string;
   scope: ApiKeyScope;
+  permission?: ApiKeyPermission;
   note?: string;
   predefinedKeys?: {
     secretKey: string;
@@ -72,6 +73,7 @@ export async function createAndAddApiKeysToDb(p: {
       fastHashedSecretKey: hashFromProvidedKey,
       note: p.note,
       scope: p.scope,
+      permission: p.permission ?? "FULL",
     },
   });
 
@@ -82,5 +84,6 @@ export async function createAndAddApiKeysToDb(p: {
     publicKey: apiKey.publicKey,
     secretKey: sk,
     displaySecretKey: displaySk,
+    permission: apiKey.permission,
   };
 }

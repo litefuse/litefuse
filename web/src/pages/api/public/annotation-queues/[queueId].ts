@@ -10,6 +10,7 @@ import { LangfuseNotFoundError } from "@langfuse/shared";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get annotation queue by ID",
+    action: "annotationQueues:read",
     querySchema: GetAnnotationQueueByIdQuery,
     responseSchema: GetAnnotationQueueByIdResponse,
     fn: async ({ query, auth }) => {

@@ -16,6 +16,7 @@ import { auditLog } from "@/src/features/audit-logs/auditLog";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get model definitions",
+    action: "models:read",
     querySchema: GetModelsV1Query,
     responseSchema: GetModelsV1Response,
     fn: async ({ query, auth }) => {
@@ -89,6 +90,7 @@ export default withMiddlewares({
 
   POST: createAuthedProjectAPIRoute({
     name: "Create custom model definition",
+    action: "models:CUD",
     bodySchema: PostModelsV1Body,
     responseSchema: PostModelsV1Response,
     fn: async ({ body, auth }) => {
