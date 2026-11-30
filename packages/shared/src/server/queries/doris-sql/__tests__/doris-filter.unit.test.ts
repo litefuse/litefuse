@@ -368,7 +368,7 @@ describe("NullFilter", () => {
 });
 
 describe("ArrayOptionsFilter", () => {
-  it("should generate any of query using ARRAY_OVERLAP", () => {
+  it("should generate any of query using arrays_overlap", () => {
     const filter = new ArrayOptionsFilter({
       table: "traces",
       field: "tags",
@@ -376,7 +376,7 @@ describe("ArrayOptionsFilter", () => {
       values: ["tag1", "tag2"],
     });
     expect(filter.apply().query).toBe(
-      "ARRAY_OVERLAP(tags, ARRAY['tag1', 'tag2'])",
+      "arrays_overlap(tags, array('tag1', 'tag2'))",
     );
   });
 
@@ -387,10 +387,10 @@ describe("ArrayOptionsFilter", () => {
       operator: "none of",
       values: ["bad"],
     });
-    expect(filter.apply().query).toBe("NOT ARRAY_OVERLAP(tags, ARRAY['bad'])");
+    expect(filter.apply().query).toBe("NOT arrays_overlap(tags, array('bad'))");
   });
 
-  it("should generate all of query using ARRAY_CONTAINS", () => {
+  it("should generate all of query using array_contains", () => {
     const filter = new ArrayOptionsFilter({
       table: "traces",
       field: "tags",
@@ -398,7 +398,7 @@ describe("ArrayOptionsFilter", () => {
       values: ["tag1", "tag2"],
     });
     expect(filter.apply().query).toBe(
-      "(ARRAY_CONTAINS(tags, 'tag1') AND ARRAY_CONTAINS(tags, 'tag2'))",
+      "(array_contains(tags, 'tag1') AND array_contains(tags, 'tag2'))",
     );
   });
 
@@ -409,7 +409,7 @@ describe("ArrayOptionsFilter", () => {
       operator: "any of",
       values: ["it's"],
     });
-    expect(filter.apply().query).toBe("ARRAY_OVERLAP(tags, ARRAY['it''s'])");
+    expect(filter.apply().query).toBe("arrays_overlap(tags, array('it''s'))");
   });
 
   it("should apply table prefix", () => {
@@ -420,7 +420,7 @@ describe("ArrayOptionsFilter", () => {
       values: ["a"],
       tablePrefix: "t",
     });
-    expect(filter.apply().query).toBe("ARRAY_OVERLAP(t.tags, ARRAY['a'])");
+    expect(filter.apply().query).toBe("arrays_overlap(t.tags, array('a'))");
   });
 });
 
@@ -434,7 +434,7 @@ describe("CategoryOptionsFilter", () => {
       values: ["positive", "neutral"],
     });
     expect(filter.apply().query).toBe(
-      "ARRAY_OVERLAP(score_categories, ['sentiment:positive', 'sentiment:neutral'])",
+      "arrays_overlap(score_categories, array('sentiment:positive', 'sentiment:neutral'))",
     );
   });
 
@@ -447,7 +447,7 @@ describe("CategoryOptionsFilter", () => {
       values: ["bad"],
     });
     expect(filter.apply().query).toBe(
-      "NOT ARRAY_OVERLAP(score_categories, ['quality:bad'])",
+      "NOT arrays_overlap(score_categories, array('quality:bad'))",
     );
   });
 
@@ -460,7 +460,7 @@ describe("CategoryOptionsFilter", () => {
       values: ["it's"],
     });
     expect(filter.apply().query).toBe(
-      "ARRAY_OVERLAP(score_categories, ['user''s:it''s'])",
+      "arrays_overlap(score_categories, array('user''s:it''s'))",
     );
   });
 
@@ -474,7 +474,7 @@ describe("CategoryOptionsFilter", () => {
       tablePrefix: "s",
     });
     expect(filter.apply().query).toBe(
-      "ARRAY_OVERLAP(s.score_categories, ['k:v'])",
+      "arrays_overlap(s.score_categories, array('k:v'))",
     );
   });
 });
@@ -560,82 +560,84 @@ describe("StringObjectFilter", () => {
 });
 
 describe("NumberObjectFilter", () => {
-  it("should generate = query with CAST to DECIMAL", () => {
+  // scores_avg is an array of struct(name, avg_value); a row matches when any
+  // struct has the key as its name and a value that satisfies the operator.
+  it("should match struct entries by name and compare the CAST value", () => {
     const filter = new NumberObjectFilter({
       table: "traces",
-      field: "metadata",
+      field: "scores_avg",
       operator: "=",
-      key: "score",
+      key: "accuracy",
       value: 42,
     });
     expect(filter.apply().query).toBe(
-      "CAST(metadata['score'] AS DECIMAL(20,6)) = 42",
+      "size(array_filter(x -> struct_element(x, 1) = 'accuracy' AND CAST(struct_element(x, 2) AS DECIMAL(20,6)) = 42, scores_avg)) > 0",
     );
   });
 
   it("should generate > query", () => {
     const filter = new NumberObjectFilter({
       table: "traces",
-      field: "metadata",
+      field: "scores_avg",
       operator: ">",
-      key: "score",
+      key: "accuracy",
       value: 0.5,
     });
     expect(filter.apply().query).toBe(
-      "CAST(metadata['score'] AS DECIMAL(20,6)) > 0.5",
+      "size(array_filter(x -> struct_element(x, 1) = 'accuracy' AND CAST(struct_element(x, 2) AS DECIMAL(20,6)) > 0.5, scores_avg)) > 0",
     );
   });
 
   it("should generate < query", () => {
     const filter = new NumberObjectFilter({
       table: "traces",
-      field: "metadata",
+      field: "scores_avg",
       operator: "<",
-      key: "count",
+      key: "latency",
       value: 100,
     });
     expect(filter.apply().query).toBe(
-      "CAST(metadata['count'] AS DECIMAL(20,6)) < 100",
+      "size(array_filter(x -> struct_element(x, 1) = 'latency' AND CAST(struct_element(x, 2) AS DECIMAL(20,6)) < 100, scores_avg)) > 0",
     );
   });
 
   it("should generate != query", () => {
     const filter = new NumberObjectFilter({
       table: "traces",
-      field: "metadata",
+      field: "scores_avg",
       operator: "!=",
-      key: "version",
+      key: "accuracy",
       value: 0,
     });
     expect(filter.apply().query).toBe(
-      "CAST(metadata['version'] AS DECIMAL(20,6)) != 0",
+      "size(array_filter(x -> struct_element(x, 1) = 'accuracy' AND CAST(struct_element(x, 2) AS DECIMAL(20,6)) != 0, scores_avg)) > 0",
     );
   });
 
   it("should escape single quotes in key", () => {
     const filter = new NumberObjectFilter({
       table: "traces",
-      field: "metadata",
+      field: "scores_avg",
       operator: "=",
       key: "user's score",
       value: 10,
     });
     expect(filter.apply().query).toBe(
-      "CAST(metadata['user''s score'] AS DECIMAL(20,6)) = 10",
+      "size(array_filter(x -> struct_element(x, 1) = 'user''s score' AND CAST(struct_element(x, 2) AS DECIMAL(20,6)) = 10, scores_avg)) > 0",
     );
   });
 
   it("should apply table prefix", () => {
     const filter = new NumberObjectFilter({
       table: "traces",
-      field: "metadata",
+      field: "scores_avg",
       operator: ">",
-      key: "score",
+      key: "accuracy",
       value: 5,
       tablePrefix: "t",
     });
     expect(filter.apply().query).toBe(
-      "CAST(t.metadata['score'] AS DECIMAL(20,6)) > 5",
+      "size(array_filter(x -> struct_element(x, 1) = 'accuracy' AND CAST(struct_element(x, 2) AS DECIMAL(20,6)) > 5, t.scores_avg)) > 0",
     );
   });
 });
