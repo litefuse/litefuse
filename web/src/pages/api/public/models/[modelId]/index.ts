@@ -15,6 +15,7 @@ import { clearModelCacheForProject } from "@langfuse/shared/src/server";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get model definitions",
+    action: "models:read",
     querySchema: GetModelV1Query,
     responseSchema: GetModelV1Response,
     fn: async ({ query, auth }) => {
@@ -66,6 +67,7 @@ export default withMiddlewares({
 
   DELETE: createAuthedProjectAPIRoute({
     name: "Delete model",
+    action: "models:CUD",
     querySchema: DeleteModelV1Query,
     responseSchema: DeleteModelV1Response,
     fn: async ({ query, auth }) => {

@@ -17,6 +17,7 @@ const DEFAULT_ROW_LIMIT = 100;
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Metrics V2",
+    action: "metrics:read",
     rateLimitResource: "public-api-metrics", // Same rate limit as v1
     querySchema: GetMetricsV2Query,
     responseSchema: GetMetricsV2Response,

@@ -1,7 +1,12 @@
 import { ApiAuthService } from "@/src/features/public-api/server/apiAuth";
 import { cors, runMiddleware } from "@/src/features/public-api/server/cors";
 import { prisma } from "@langfuse/shared/src/db";
-import { logger, redis } from "@langfuse/shared/src/server";
+import {
+  authorizeApiKeyAction,
+  isProjectApiAccessLevel,
+  logger,
+  redis,
+} from "@langfuse/shared/src/server";
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { requireAdminApi } from "@/src/features/enterprise/auth/requireAdminApi";
 import { createProject } from "@/src/features/enterprise/projects/createProject";
@@ -37,10 +42,21 @@ export default async function handler(
     });
   }
 
-  if (authCheck.scope.accessLevel !== "project" || !authCheck.scope.projectId) {
+  if (
+    !isProjectApiAccessLevel(authCheck.scope.accessLevel) ||
+    !authCheck.scope.projectId
+  ) {
     return res.status(403).json({
       message: "Invalid API key. Are you using an organization key?",
     });
+  }
+  const authorization = authorizeApiKeyAction({
+    principal: authCheck.scope,
+    action: "project:read",
+    resource: { projectId: authCheck.scope.projectId },
+  });
+  if (!authorization.allowed) {
+    return res.status(403).json({ message: authorization.message });
   }
 
   try {

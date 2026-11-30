@@ -12,6 +12,7 @@ import { logger, traceException } from "@langfuse/shared/src/server";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Score",
+    action: "scores:read",
     querySchema: GetScoreQueryV2,
     responseSchema: GetScoreResponseV2,
     fn: async ({ query, auth }) => {

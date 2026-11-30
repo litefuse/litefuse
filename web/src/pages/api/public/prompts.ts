@@ -1,22 +1,20 @@
 import { createPrompt } from "@/src/features/prompts/server/actions/createPrompt";
 import { getPromptByName } from "@/src/features/prompts/server/actions/getPromptByName";
-import { ApiAuthService } from "@/src/features/public-api/server/apiAuth";
+import { authorizePromptRequestOrThrow } from "@/src/features/prompts/server/utils/authorizePromptRequest";
 import { cors, runMiddleware } from "@/src/features/public-api/server/cors";
 import { prisma } from "@langfuse/shared/src/db";
 import { isPrismaException } from "@/src/utils/exceptions";
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { z } from "zod/v4";
 import {
-  UnauthorizedError,
   LangfuseNotFoundError,
   BaseError,
   MethodNotAllowedError,
-  ForbiddenError,
   GetPromptSchema,
   LegacyCreatePromptSchema,
   PRODUCTION_LABEL,
 } from "@langfuse/shared";
-import { redis, traceException, logger } from "@langfuse/shared/src/server";
+import { traceException, logger } from "@langfuse/shared/src/server";
 import { RateLimitService } from "@/src/features/public-api/server/RateLimitService";
 import { telemetry } from "@/src/features/telemetry";
 
@@ -27,21 +25,10 @@ export default async function handler(
   await runMiddleware(req, res, cors);
 
   try {
-    // Authentication and authorization
-    const authCheck = await new ApiAuthService(
-      prisma,
-      redis,
-    ).verifyAuthHeaderAndReturnScope(req.headers.authorization);
-
-    if (!authCheck.validKey) throw new UnauthorizedError(authCheck.error);
-    if (
-      authCheck.scope.accessLevel !== "project" ||
-      !authCheck.scope.projectId
-    ) {
-      throw new ForbiddenError(
-        `Access denied: Bearer auth and org api keys are not allowed to access`,
-      );
-    }
+    const authCheck = await authorizePromptRequestOrThrow(
+      req,
+      req.method === "POST" ? "prompts:CUD" : "prompts:read",
+    );
 
     await telemetry();
 

@@ -14,7 +14,7 @@ import {
 import { auditLog } from "@/src/features/audit-logs/auditLog";
 
 const getPromptsHandler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const authCheck = await authorizePromptRequestOrThrow(req);
+  const authCheck = await authorizePromptRequestOrThrow(req, "prompts:read");
 
   const rateLimitCheck = await RateLimitService.getInstance().rateLimitRequest(
     authCheck.scope,
@@ -38,7 +38,7 @@ const postPromptsHandler = async (
   req: NextApiRequest,
   res: NextApiResponse,
 ) => {
-  const authCheck = await authorizePromptRequestOrThrow(req);
+  const authCheck = await authorizePromptRequestOrThrow(req, "prompts:CUD");
 
   const rateLimitCheck = await RateLimitService.getInstance().rateLimitRequest(
     authCheck.scope,

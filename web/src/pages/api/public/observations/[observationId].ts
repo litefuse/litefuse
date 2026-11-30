@@ -17,6 +17,7 @@ import { env } from "@/src/env.mjs";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Observation",
+    action: "traces:read",
     querySchema: GetObservationV1Query,
     responseSchema: GetObservationV1Response,
     fn: async ({ query, auth }) => {
