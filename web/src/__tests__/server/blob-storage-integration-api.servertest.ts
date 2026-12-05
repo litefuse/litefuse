@@ -26,7 +26,7 @@ const BlobStorageIntegrationResponseSchema = z.object({
   exportFrequency: z.enum(["hourly", "daily", "weekly"]),
   enabled: z.boolean(),
   forcePathStyle: z.boolean(),
-  fileType: z.enum(["JSON", "CSV", "JSONL"]),
+  fileType: z.enum(["JSON", "CSV", "JSONL", "PARQUET"]),
   exportMode: z.enum(["FULL_HISTORY", "FROM_TODAY", "FROM_CUSTOM_DATE"]),
   exportStartDate: z.coerce.date().nullable(),
   nextSyncAt: z.coerce.date().nullable(),
@@ -318,6 +318,61 @@ describe("Blob Storage Integrations API", () => {
       expect(response.body.bucketName).toBe("updated-bucket");
       expect(response.body.enabled).toBe(true);
       expect(response.body.exportFrequency).toBe("weekly");
+    });
+
+    it("should create and retrieve a blob storage integration with PARQUET fileType", async () => {
+      const requestBody = {
+        ...validBlobStorageConfig,
+        projectId: testProject1Id,
+        fileType: "PARQUET" as const,
+      };
+
+      const putResponse = await makeZodVerifiedAPICall(
+        BlobStorageIntegrationResponseSchema,
+        "PUT",
+        "/api/public/integrations/blob-storage",
+        requestBody,
+        createBasicAuthHeader(testApiKey, testApiSecretKey),
+      );
+
+      expect(putResponse.status).toBe(200);
+      expect(putResponse.body.fileType).toBe("PARQUET");
+
+      const savedIntegration = await prisma.blobStorageIntegration.findUnique({
+        where: { projectId: testProject1Id },
+      });
+      expect(savedIntegration?.fileType).toBe("PARQUET");
+
+      const getResponse = await makeZodVerifiedAPICall(
+        BlobStorageIntegrationsResponseSchema,
+        "GET",
+        "/api/public/integrations/blob-storage",
+        undefined,
+        createBasicAuthHeader(testApiKey, testApiSecretKey),
+      );
+
+      expect(getResponse.status).toBe(200);
+      const found = getResponse.body.data.find(
+        (i) => i.projectId === testProject1Id,
+      );
+      expect(found?.fileType).toBe("PARQUET");
+    });
+
+    it("should reject unsupported fileType enum values", async () => {
+      const invalidBody = {
+        ...validBlobStorageConfig,
+        projectId: testProject1Id,
+        fileType: "AVRO",
+      };
+
+      const result = await makeAPICall(
+        "PUT",
+        "/api/public/integrations/blob-storage",
+        invalidBody,
+        createBasicAuthHeader(testApiKey, testApiSecretKey),
+      );
+      expect(result.status).toBe(400);
+      expect(result.body.message).toContain("Invalid request data");
     });
 
     it("should validate required fields", async () => {

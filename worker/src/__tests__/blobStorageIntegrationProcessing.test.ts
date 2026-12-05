@@ -1,4 +1,11 @@
 import { expect, it, describe, beforeAll, beforeEach, afterEach } from "vitest";
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
+import { tableFromIPC } from "apache-arrow";
+import * as wasm from "parquet-wasm/node";
 import { env } from "../env";
 import { randomUUID } from "crypto";
 import {
@@ -44,7 +51,9 @@ describe("BlobStorageIntegrationProcessingJob", () => {
   const region = env.LITEFUSE_S3_EVENT_UPLOAD_REGION || undefined;
   const minioAccessKeyId = "minio";
   const minioAccessKeySecret = "miniosecret";
-  const minioEndpoint = "http://localhost:9090";
+  const minioEndpoint =
+    env.LITEFUSE_S3_EVENT_UPLOAD_ENDPOINT || "http://localhost:9090";
+  let minioS3Client: S3Client;
 
   beforeAll(async () => {
     storageService = StorageServiceFactory.getInstance({
@@ -63,6 +72,15 @@ describe("BlobStorageIntegrationProcessingJob", () => {
       region,
       forcePathStyle: true,
       useAzureBlob: false,
+    });
+    minioS3Client = new S3Client({
+      credentials: {
+        accessKeyId: minioAccessKeyId,
+        secretAccessKey: minioAccessKeySecret,
+      },
+      endpoint: minioEndpoint,
+      region: region || "auto",
+      forcePathStyle: true,
     });
   });
 
@@ -431,6 +449,7 @@ describe("BlobStorageIntegrationProcessingJob", () => {
         BlobStorageIntegrationFileType.CSV,
         BlobStorageIntegrationFileType.JSON,
         BlobStorageIntegrationFileType.JSONL,
+        BlobStorageIntegrationFileType.PARQUET,
       ]) {
         const fileTypePrefix = `${fileType.toLowerCase()}-test/`;
         const prefix = `${s3Prefix}${fileTypePrefix}`;
@@ -484,6 +503,52 @@ describe("BlobStorageIntegrationProcessingJob", () => {
 
         // Check file contents for each type
         for (const file of projectFiles) {
+          if (fileType === BlobStorageIntegrationFileType.PARQUET) {
+            const head = await minioS3Client.send(
+              new HeadObjectCommand({ Bucket: bucketName, Key: file.file }),
+            );
+            expect(head.ContentType).toBe("application/vnd.apache.parquet");
+
+            const getRes = await minioS3Client.send(
+              new GetObjectCommand({ Bucket: bucketName, Key: file.file }),
+            );
+            const rawBytes = await getRes.Body!.transformToByteArray();
+            const buf = Buffer.from(
+              rawBytes.buffer,
+              rawBytes.byteOffset,
+              rawBytes.byteLength,
+            );
+            expect(buf.subarray(0, 4).toString("ascii")).toBe("PAR1");
+            expect(buf.subarray(buf.byteLength - 4).toString("ascii")).toBe(
+              "PAR1",
+            );
+
+            const arrowTable = tableFromIPC(
+              wasm.readParquet(rawBytes).intoIPCStream(),
+            );
+            const rows = Array.from(arrowTable, (r) => r.toJSON());
+
+            if (file.file.includes("/traces/")) {
+              expect(rows.some((r) => r.id === traceId)).toBe(true);
+              expect(rows.some((r) => r.name === "Test Trace")).toBe(true);
+            } else if (file.file.includes("/observations/")) {
+              expect(rows.some((r) => r.id === observationId)).toBe(true);
+              expect(rows.some((r) => r.name === "Test Observation")).toBe(
+                true,
+              );
+            } else if (file.file.includes("/scores/")) {
+              const scoreRow = rows.find((r) => r.id === scoreId);
+              expect(scoreRow).toBeDefined();
+              expect(scoreRow?.name).toBe("Test Score");
+              expect(scoreRow?.value).toBe(0.95);
+            } else if (file.file.includes("/observations_v2/")) {
+              const eventRow = rows.find((r) => r.id === event.span_id);
+              expect(eventRow).toBeDefined();
+              expect(eventRow?.name).toBe("Test Event");
+            }
+            continue;
+          }
+
           const content = await s3StorageService.download(file.file);
 
           // Verify content based on file type
@@ -524,6 +589,71 @@ describe("BlobStorageIntegrationProcessingJob", () => {
           }
         }
       }
+    });
+
+    it("should export valid 0-row PARQUET file when a table has no matching rows in the window", async () => {
+      const { projectId } = await createOrgProjectAndApiKey();
+      s3Prefix = `${projectId}/`;
+      const now = new Date();
+      const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+
+      const traceId = randomUUID();
+      await createTracesCh([
+        createTrace({
+          id: traceId,
+          project_id: projectId,
+          timestamp: now.getTime() - 40 * 60 * 1000,
+          name: "Only Trace No Scores",
+        }),
+      ]);
+
+      await prisma.blobStorageIntegration.create({
+        data: {
+          projectId,
+          type: BlobStorageIntegrationType.S3,
+          bucketName,
+          prefix: s3Prefix,
+          accessKeyId: minioAccessKeyId,
+          secretAccessKey: encrypt(minioAccessKeySecret),
+          region: region ? region : "auto",
+          endpoint: minioEndpoint,
+          forcePathStyle:
+            env.LITEFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE === "true",
+          enabled: true,
+          exportFrequency: "hourly",
+          exportSource: "TRACES_OBSERVATIONS",
+          fileType: BlobStorageIntegrationFileType.PARQUET,
+          lastSyncAt: oneHourAgo,
+        },
+      });
+
+      await handleBlobStorageIntegrationProjectJob({
+        data: { payload: { projectId } },
+      } as Job);
+
+      const files = await s3StorageService.listFiles(s3Prefix);
+      const scoreFile = files.find((f) => f.file.includes("/scores/"));
+      expect(scoreFile).toBeDefined();
+      expect(scoreFile!.file.endsWith(".parquet")).toBe(true);
+
+      const getRes = await minioS3Client.send(
+        new GetObjectCommand({ Bucket: bucketName, Key: scoreFile!.file }),
+      );
+      const rawBytes = await getRes.Body!.transformToByteArray();
+      const buf = Buffer.from(
+        rawBytes.buffer,
+        rawBytes.byteOffset,
+        rawBytes.byteLength,
+      );
+      expect(buf.byteLength).toBeGreaterThan(8);
+      expect(buf.subarray(0, 4).toString("ascii")).toBe("PAR1");
+      expect(buf.subarray(buf.byteLength - 4).toString("ascii")).toBe("PAR1");
+
+      const arrowTable = tableFromIPC(
+        wasm.readParquet(rawBytes).intoIPCStream(),
+      );
+      expect(arrowTable.numRows).toBe(0);
+      expect(arrowTable.schema.fields).toHaveLength(12);
     });
   });
 
