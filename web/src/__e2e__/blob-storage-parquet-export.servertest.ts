@@ -20,7 +20,7 @@ import {
 const WEB_BASE_URL = process.env.TEST_BASE_URL || "http://localhost:3000";
 const WORKER_BASE_URL = process.env.WORKER_BASE_URL || "http://localhost:3030";
 const MINIO_ENDPOINT =
-  process.env.LITEFUSE_S3_EVENT_UPLOAD_ENDPOINT || "http://127.0.0.1:39090";
+  process.env.LITEFUSE_S3_EVENT_UPLOAD_ENDPOINT || "http://localhost:9090";
 const MINIO_BUCKET = process.env.LITEFUSE_S3_EVENT_UPLOAD_BUCKET || "litefuse";
 const MINIO_ACCESS_KEY_ID =
   process.env.LITEFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID || "minio";
@@ -37,119 +37,159 @@ interface ExpectedColumn {
 
 const EXPECTED_SCHEMAS: Record<ExportTableName, ExpectedColumn[]> = {
   traces: [
-    { name: "id", type: "string", nullable: false },
-    { name: "timestamp", type: "timestamp[ms]", nullable: false },
-    { name: "name", type: "string", nullable: true },
-    { name: "environment", type: "string", nullable: true },
-    { name: "project_id", type: "string", nullable: false },
-    { name: "metadata", type: "string", nullable: true },
-    { name: "user_id", type: "string", nullable: true },
-    { name: "session_id", type: "string", nullable: true },
-    { name: "release", type: "string", nullable: true },
-    { name: "version", type: "string", nullable: true },
-    { name: "public", type: "bool", nullable: true },
-    { name: "bookmarked", type: "bool", nullable: true },
-    { name: "tags", type: "list<item: string>", nullable: true },
-    { name: "input", type: "string", nullable: true },
-    { name: "output", type: "string", nullable: true },
+    { name: "id", type: "Utf8", nullable: false },
+    { name: "timestamp", type: "Timestamp<MILLISECOND>", nullable: false },
+    { name: "name", type: "Utf8", nullable: true },
+    { name: "environment", type: "Utf8", nullable: true },
+    { name: "project_id", type: "Utf8", nullable: false },
+    { name: "metadata", type: "Utf8", nullable: true },
+    { name: "user_id", type: "Utf8", nullable: true },
+    { name: "session_id", type: "Utf8", nullable: true },
+    { name: "release", type: "Utf8", nullable: true },
+    { name: "version", type: "Utf8", nullable: true },
+    { name: "public", type: "Bool", nullable: true },
+    { name: "bookmarked", type: "Bool", nullable: true },
+    { name: "tags", type: "List<Utf8>", nullable: true },
+    { name: "input", type: "Utf8", nullable: true },
+    { name: "output", type: "Utf8", nullable: true },
   ],
   observations: [
-    { name: "id", type: "string", nullable: false },
-    { name: "trace_id", type: "string", nullable: true },
-    { name: "project_id", type: "string", nullable: false },
-    { name: "environment", type: "string", nullable: true },
-    { name: "type", type: "string", nullable: true },
-    { name: "parent_observation_id", type: "string", nullable: true },
-    { name: "start_time", type: "timestamp[ms]", nullable: false },
-    { name: "end_time", type: "timestamp[ms]", nullable: true },
-    { name: "name", type: "string", nullable: true },
-    { name: "metadata", type: "string", nullable: true },
-    { name: "level", type: "string", nullable: true },
-    { name: "status_message", type: "string", nullable: true },
-    { name: "version", type: "string", nullable: true },
-    { name: "input", type: "string", nullable: true },
-    { name: "output", type: "string", nullable: true },
-    { name: "provided_model_name", type: "string", nullable: true },
-    { name: "model_parameters", type: "string", nullable: true },
-    { name: "usage_details", type: "string", nullable: true },
-    { name: "cost_details", type: "string", nullable: true },
-    { name: "completion_start_time", type: "timestamp[ms]", nullable: true },
-    { name: "prompt_name", type: "string", nullable: true },
-    { name: "prompt_version", type: "int32", nullable: true },
+    { name: "id", type: "Utf8", nullable: false },
+    { name: "trace_id", type: "Utf8", nullable: true },
+    { name: "project_id", type: "Utf8", nullable: false },
+    { name: "environment", type: "Utf8", nullable: true },
+    { name: "type", type: "Utf8", nullable: true },
+    { name: "parent_observation_id", type: "Utf8", nullable: true },
+    { name: "start_time", type: "Timestamp<MILLISECOND>", nullable: false },
+    { name: "end_time", type: "Timestamp<MILLISECOND>", nullable: true },
+    { name: "name", type: "Utf8", nullable: true },
+    { name: "metadata", type: "Utf8", nullable: true },
+    { name: "level", type: "Utf8", nullable: true },
+    { name: "status_message", type: "Utf8", nullable: true },
+    { name: "version", type: "Utf8", nullable: true },
+    { name: "input", type: "Utf8", nullable: true },
+    { name: "output", type: "Utf8", nullable: true },
+    { name: "provided_model_name", type: "Utf8", nullable: true },
+    { name: "model_parameters", type: "Utf8", nullable: true },
+    { name: "usage_details", type: "Utf8", nullable: true },
+    { name: "cost_details", type: "Utf8", nullable: true },
+    {
+      name: "completion_start_time",
+      type: "Timestamp<MILLISECOND>",
+      nullable: true,
+    },
+    { name: "prompt_name", type: "Utf8", nullable: true },
+    { name: "prompt_version", type: "Int32", nullable: true },
   ],
   scores: [
-    { name: "id", type: "string", nullable: false },
-    { name: "timestamp", type: "timestamp[ms]", nullable: true },
-    { name: "project_id", type: "string", nullable: false },
-    { name: "environment", type: "string", nullable: true },
-    { name: "trace_id", type: "string", nullable: true },
-    { name: "observation_id", type: "string", nullable: true },
-    { name: "name", type: "string", nullable: true },
-    { name: "value", type: "double", nullable: true },
-    { name: "source", type: "string", nullable: true },
-    { name: "comment", type: "string", nullable: true },
-    { name: "data_type", type: "string", nullable: true },
-    { name: "string_value", type: "string", nullable: true },
+    { name: "id", type: "Utf8", nullable: false },
+    { name: "timestamp", type: "Timestamp<MILLISECOND>", nullable: true },
+    { name: "project_id", type: "Utf8", nullable: false },
+    { name: "environment", type: "Utf8", nullable: true },
+    { name: "trace_id", type: "Utf8", nullable: true },
+    { name: "observation_id", type: "Utf8", nullable: true },
+    { name: "name", type: "Utf8", nullable: true },
+    { name: "value", type: "Float64", nullable: true },
+    { name: "source", type: "Utf8", nullable: true },
+    { name: "comment", type: "Utf8", nullable: true },
+    { name: "data_type", type: "Utf8", nullable: true },
+    { name: "string_value", type: "Utf8", nullable: true },
   ],
   observations_v2: [
-    { name: "id", type: "string", nullable: false },
-    { name: "trace_id", type: "string", nullable: true },
-    { name: "name", type: "string", nullable: true },
-    { name: "type", type: "string", nullable: true },
-    { name: "level", type: "string", nullable: true },
-    { name: "version", type: "string", nullable: true },
-    { name: "environment", type: "string", nullable: true },
-    { name: "user_id", type: "string", nullable: true },
-    { name: "session_id", type: "string", nullable: true },
-    { name: "tags", type: "list<item: string>", nullable: true },
-    { name: "release", type: "string", nullable: true },
-    { name: "trace_name", type: "string", nullable: true },
-    { name: "total_cost", type: "double", nullable: true },
-    { name: "latency", type: "int64", nullable: true },
-    { name: "input", type: "string", nullable: true },
-    { name: "output", type: "string", nullable: true },
-    { name: "metadata", type: "string", nullable: true },
-    { name: "start_time", type: "timestamp[ms]", nullable: false },
-    { name: "end_time", type: "timestamp[ms]", nullable: true },
-    { name: "model", type: "string", nullable: true },
-    { name: "prompt_name", type: "string", nullable: true },
-    { name: "prompt_version", type: "int32", nullable: true },
-    { name: "status_message", type: "string", nullable: true },
-    { name: "parent_observation_id", type: "string", nullable: true },
-    { name: "event_version", type: "string", nullable: true },
+    { name: "id", type: "Utf8", nullable: false },
+    { name: "trace_id", type: "Utf8", nullable: true },
+    { name: "name", type: "Utf8", nullable: true },
+    { name: "type", type: "Utf8", nullable: true },
+    { name: "level", type: "Utf8", nullable: true },
+    { name: "version", type: "Utf8", nullable: true },
+    { name: "environment", type: "Utf8", nullable: true },
+    { name: "user_id", type: "Utf8", nullable: true },
+    { name: "session_id", type: "Utf8", nullable: true },
+    { name: "tags", type: "List<Utf8>", nullable: true },
+    { name: "release", type: "Utf8", nullable: true },
+    { name: "trace_name", type: "Utf8", nullable: true },
+    { name: "total_cost", type: "Float64", nullable: true },
+    { name: "latency", type: "Int64", nullable: true },
+    { name: "input", type: "Utf8", nullable: true },
+    { name: "output", type: "Utf8", nullable: true },
+    { name: "metadata", type: "Utf8", nullable: true },
+    { name: "start_time", type: "Timestamp<MILLISECOND>", nullable: false },
+    { name: "end_time", type: "Timestamp<MILLISECOND>", nullable: true },
+    { name: "model", type: "Utf8", nullable: true },
+    { name: "prompt_name", type: "Utf8", nullable: true },
+    { name: "prompt_version", type: "Int32", nullable: true },
+    { name: "status_message", type: "Utf8", nullable: true },
+    { name: "parent_observation_id", type: "Utf8", nullable: true },
+    { name: "event_version", type: "Utf8", nullable: true },
   ],
 };
 
-interface PyArrowInspectResult {
-  formatVersion: string;
+interface ParquetInspectResult {
+  formatVersion: number;
   createdBy: string;
   numRowGroups: number;
+  numRowsMeta: number;
   numRows: number;
   compressions: string[][];
   schema: ExpectedColumn[];
   rows: Record<string, unknown>[];
 }
 
-interface ParquetWasmInspectResult {
-  rowGroupCount: number;
-  numRows: number;
-  columns: string[];
-}
-
-function inspectWithParquetWasm(filePath: string): ParquetWasmInspectResult {
+function inspectParquetFile(filePath: string): ParquetInspectResult {
   const workerDir = path.resolve(process.cwd(), "../worker");
   const script = [
     'const fs = require("fs");',
     'const wasm = require("parquet-wasm/node");',
     'const arrow = require("apache-arrow");',
+    "function toPlain(value) {",
+    "  if (value === null || value === undefined) return value;",
+    '  if (typeof value === "bigint") return Number(value);',
+    '  if (typeof value === "object" && typeof value.toArray === "function") {',
+    "    return Array.from(value.toArray(), toPlain);",
+    "  }",
+    "  return value;",
+    "}",
     "const bytes = new Uint8Array(fs.readFileSync(process.argv[1]));",
-    "const meta = wasm.readMetadata(bytes);",
+    "const pqMeta = wasm.readMetadata(bytes);",
+    "const fileMeta = pqMeta.fileMetadata();",
+    "const compressionNameById = Object.fromEntries(",
+    "  Object.entries(wasm.Compression)",
+    '    .filter(([, val]) => typeof val === "number")',
+    "    .map(([name, val]) => [val, name]),",
+    ");",
+    "const compressions = [];",
+    "for (let r = 0; r < pqMeta.numRowGroups(); r++) {",
+    "  const rg = pqMeta.rowGroup(r);",
+    "  const rowGroupCols = [];",
+    "  for (let c = 0; c < rg.numColumns(); c++) {",
+    "    const compId = rg.column(c).compression();",
+    "    rowGroupCols.push(compressionNameById[compId] || String(compId));",
+    "  }",
+    "  compressions.push(rowGroupCols);",
+    "}",
     "const ipc = wasm.readParquet(bytes).intoIPCStream();",
     "const table = arrow.tableFromIPC(ipc);",
+    "const schema = table.schema.fields.map((f) => ({",
+    "  name: f.name,",
+    "  type: String(f.type),",
+    "  nullable: f.nullable,",
+    "}));",
+    "const rows = table.toArray().map((row) => {",
+    "  const obj = {};",
+    "  for (const field of table.schema.fields) {",
+    "    obj[field.name] = toPlain(row[field.name]);",
+    "  }",
+    "  return obj;",
+    "});",
     "console.log(JSON.stringify({",
-    "  rowGroupCount: meta.numRowGroups(),",
+    "  formatVersion: fileMeta.version(),",
+    "  createdBy: fileMeta.createdBy(),",
+    "  numRowGroups: pqMeta.numRowGroups(),",
+    "  numRowsMeta: fileMeta.numRows(),",
     "  numRows: table.numRows,",
-    "  columns: table.schema.fields.map((f) => f.name),",
+    "  compressions,",
+    "  schema,",
+    "  rows,",
     "}));",
   ].join("\n");
 
@@ -157,58 +197,55 @@ function inspectWithParquetWasm(filePath: string): ParquetWasmInspectResult {
     cwd: workerDir,
     encoding: "utf8",
   });
-  return JSON.parse(stdout) as ParquetWasmInspectResult;
+  return JSON.parse(stdout) as ParquetInspectResult;
 }
 
-function inspectWithPyArrow(filePath: string): PyArrowInspectResult {
-  const pyScript = [
-    "import json, sys",
-    "import pyarrow.parquet as pq",
-    "pf = pq.ParquetFile(sys.argv[1])",
-    "md = pf.metadata",
-    "compressions = []",
-    "for rg_idx in range(md.num_row_groups):",
-    "    rg = md.row_group(rg_idx)",
-    "    compressions.append([rg.column(c).compression for c in range(rg.num_columns)])",
-    "schema = [{'name': f.name, 'type': str(f.type), 'nullable': f.nullable} for f in pf.schema_arrow]",
-    "table = pf.read()",
-    "rows = json.loads(json.dumps(table.to_pylist(), default=lambda o: o.isoformat() if hasattr(o, 'isoformat') else str(o)))",
-    "print(json.dumps({",
-    "    'formatVersion': md.format_version,",
-    "    'createdBy': md.created_by,",
-    "    'numRowGroups': md.num_row_groups,",
-    "    'numRows': md.num_rows,",
-    "    'compressions': compressions,",
-    "    'schema': schema,",
-    "    'rows': rows,",
-    "}))",
-  ].join("\n");
-
-  const stdout = execFileSync("python3", ["-c", pyScript, filePath], {
-    encoding: "utf8",
-  });
-  return JSON.parse(stdout) as PyArrowInspectResult;
-}
-
-function readDatasetDirectoryWithPyArrow(dirPath: string): {
+function readDatasetDirectoryWithArrow(dirPath: string): {
+  shardCount: number;
   numRows: number;
   columnNames: string[];
 } {
-  const pyScript = [
-    "import json, sys",
-    "import pyarrow.dataset as ds",
-    "dataset = ds.dataset(sys.argv[1], format='parquet')",
-    "table = dataset.to_table()",
-    "print(json.dumps({",
-    "    'numRows': table.num_rows,",
-    "    'columnNames': table.column_names,",
-    "}))",
+  const workerDir = path.resolve(process.cwd(), "../worker");
+  const script = [
+    'const fs = require("fs");',
+    'const path = require("path");',
+    'const wasm = require("parquet-wasm/node");',
+    'const arrow = require("apache-arrow");',
+    "const dir = process.argv[1];",
+    'const files = fs.readdirSync(dir).filter((f) => f.endsWith(".parquet")).sort();',
+    'if (files.length === 0) throw new Error("No parquet files in " + dir);',
+    "const tables = files.map((file) => {",
+    "  const bytes = new Uint8Array(fs.readFileSync(path.join(dir, file)));",
+    "  return arrow.tableFromIPC(wasm.readParquet(bytes).intoIPCStream());",
+    "});",
+    "const schemaKey = (schema) =>",
+    "  JSON.stringify(schema.fields.map((f) => [f.name, String(f.type), f.nullable]));",
+    "const expectedSchemaKey = schemaKey(tables[0].schema);",
+    "for (let i = 1; i < tables.length; i++) {",
+    "  if (schemaKey(tables[i].schema) !== expectedSchemaKey) {",
+    '    throw new Error("Schema mismatch across parquet shards in " + dir);',
+    "  }",
+    "}",
+    "const merged = new arrow.Table(",
+    "  tables[0].schema,",
+    "  tables.flatMap((t) => t.batches),",
+    ");",
+    "console.log(JSON.stringify({",
+    "  shardCount: files.length,",
+    "  numRows: merged.numRows,",
+    "  columnNames: merged.schema.fields.map((f) => f.name),",
+    "}));",
   ].join("\n");
 
-  const stdout = execFileSync("python3", ["-c", pyScript, dirPath], {
+  const stdout = execFileSync(process.execPath, ["-e", script, dirPath], {
+    cwd: workerDir,
     encoding: "utf8",
   });
-  return JSON.parse(stdout) as { numRows: number; columnNames: string[] };
+  return JSON.parse(stdout) as {
+    shardCount: number;
+    numRows: number;
+    columnNames: string[];
+  };
 }
 
 describe("Full-stack E2E: Blob Storage Parquet Export", () => {
@@ -596,7 +633,7 @@ describe("Full-stack E2E: Blob Storage Parquet Export", () => {
       mkdirSync(tableDir, { recursive: true });
 
       const shardPaths: string[] = [];
-      const pyResults: PyArrowInspectResult[] = [];
+      const inspectResults: ParquetInspectResult[] = [];
 
       for (let i = 0; i < listed.length; i++) {
         const key = listed[i].file;
@@ -617,7 +654,7 @@ describe("Full-stack E2E: Blob Storage Parquet Export", () => {
         const buf = Buffer.from(await objRes.arrayBuffer());
         expect(buf.byteLength).toBeGreaterThanOrEqual(8);
 
-        // Layer 2: PAR1 container magic + parquet-wasm + pyarrow metadata
+        // Layer 2: PAR1 container magic + parquet-wasm Footer metadata
         expect(buf.subarray(0, 4).toString("ascii")).toBe("PAR1");
         expect(buf.subarray(buf.byteLength - 4).toString("ascii")).toBe("PAR1");
 
@@ -625,23 +662,19 @@ describe("Full-stack E2E: Blob Storage Parquet Export", () => {
         writeFileSync(localPath, buf);
         shardPaths.push(localPath);
 
-        const wasmRes = inspectWithParquetWasm(localPath);
-        const pyRes = inspectWithPyArrow(localPath);
-        pyResults.push(pyRes);
+        const inspected = inspectParquetFile(localPath);
+        inspectResults.push(inspected);
 
-        expect(pyRes.formatVersion).toBe("1.0");
-        expect(wasmRes.numRows).toBe(pyRes.numRows);
-        expect(wasmRes.columns).toEqual(
-          EXPECTED_SCHEMAS[table].map((c) => c.name),
-        );
+        expect(inspected.formatVersion).toBe(1);
+        expect(inspected.createdBy).toContain("parquet-rs");
+        expect(inspected.numRows).toBe(inspected.numRowsMeta);
 
         // Layer 3: Exact Arrow Schema (column names, types, nullability)
-        expect(pyRes.schema).toEqual(EXPECTED_SCHEMAS[table]);
+        expect(inspected.schema).toEqual(EXPECTED_SCHEMAS[table]);
 
-        if (pyRes.numRows > 0) {
-          expect(pyRes.numRowGroups).toBeGreaterThanOrEqual(1);
-          expect(wasmRes.rowGroupCount).toBe(pyRes.numRowGroups);
-          for (const rgCols of pyRes.compressions) {
+        if (inspected.numRows > 0) {
+          expect(inspected.numRowGroups).toBeGreaterThanOrEqual(1);
+          for (const rgCols of inspected.compressions) {
             for (const codec of rgCols) {
               expect(codec).toBe("SNAPPY");
             }
@@ -650,8 +683,8 @@ describe("Full-stack E2E: Blob Storage Parquet Export", () => {
       }
 
       // Shard 1 is non-empty, Shard 2 is 0-row valid Parquet
-      const nonEmptyResult = pyResults[0];
-      const emptyResult = pyResults[1];
+      const nonEmptyResult = inspectResults[0];
+      const emptyResult = inspectResults[1];
       expect(nonEmptyResult.numRows).toBeGreaterThanOrEqual(1);
       expect(emptyResult.numRows).toBe(0);
       expect(shardPaths).toHaveLength(2);
@@ -726,8 +759,9 @@ describe("Full-stack E2E: Blob Storage Parquet Export", () => {
         expect(scoreRow.comment).toBe("精准度 🚀");
       }
 
-      // Layer 5: Multi-file wildcard read combining non-empty + 0-row shards in pyarrow.dataset
-      const merged = readDatasetDirectoryWithPyArrow(tableDir);
+      // Layer 5: Multi-file read combining non-empty + 0-row shards via Arrow Table
+      const merged = readDatasetDirectoryWithArrow(tableDir);
+      expect(merged.shardCount).toBe(2);
       expect(merged.numRows).toBe(nonEmptyResult.numRows);
       expect(merged.columnNames).toEqual(
         EXPECTED_SCHEMAS[table].map((c) => c.name),
