@@ -6287,6 +6287,7 @@ components:
         - JSON
         - CSV
         - JSONL
+        - PARQUET
     BlobStorageExportMode:
       title: BlobStorageExportMode
       type: string

@@ -633,6 +633,7 @@ const BlobStorageIntegrationSettingsForm = ({
                     <SelectItem value="JSONL">JSONL</SelectItem>
                     <SelectItem value="CSV">CSV</SelectItem>
                     <SelectItem value="JSON">JSON</SelectItem>
+                    <SelectItem value="PARQUET">PARQUET</SelectItem>
                   </SelectContent>
                 </Select>
               </FormControl>
