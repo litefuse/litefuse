@@ -10,7 +10,7 @@ export default function OnboardingPage() {
   return (
     <>
       <Head>
-        <title>{t("Onboarding | DeepTrace")}</title>
+        <title>{t("Onboarding | DeepTrack")}</title>
       </Head>
       <OnboardingSurvey />
     </>

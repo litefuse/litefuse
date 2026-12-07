@@ -18,7 +18,7 @@ import { Badge } from "@/src/components/ui/badge";
 import { useTranslation } from "react-i18next";
 
 /** Product name, never translated. */
-const DEEPTRACE_BRAND = "DeepTrace";
+const DEEPTRACK_BRAND = "DeepTrack";
 export function TracePage({
   traceId,
   timestamp,
@@ -90,17 +90,17 @@ export function TracePage({
         asChild
         size="sm"
         variant="outline"
-        title={t("Back to DeepTrace")}
+        title={t("Back to DeepTrack")}
         className="px-3"
       >
-        <Link href="/">{DEEPTRACE_BRAND}</Link>
+        <Link href="/">{DEEPTRACK_BRAND}</Link>
       </Button>
     ) : (
       <Button
         asChild
         size="sm"
         variant="default"
-        title={t("Sign in to DeepTrace")}
+        title={t("Sign in to DeepTrack")}
         className="px-3"
       >
         <Link href={`/auth/sign-in?targetPath=${encodedTargetPath}`}>

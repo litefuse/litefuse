@@ -128,7 +128,7 @@ export default function SignIn({
   return (
     <>
       <Head>
-        <title>{t("Sign up | DeepTrace")}</title>
+        <title>{t("Sign up | DeepTrack")}</title>
         <meta
           name="description"
           content="Create an account, no credit card required."
