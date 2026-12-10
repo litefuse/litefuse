@@ -26,6 +26,7 @@ import { decrypt } from "@langfuse/shared/encryption";
 import { randomUUID } from "crypto";
 import { env } from "../../env";
 import { tableFor } from "@langfuse/shared/src/server";
+import { createBlobStorageParquetStream } from "./parquet";
 
 const getMinTimestampForExport = async (
   projectId: string,
@@ -135,6 +136,11 @@ const getFileTypeProperties = (fileType: BlobStorageIntegrationFileType) => {
         contentType: "application/x-ndjson; charset=utf-8",
         extension: "jsonl",
       };
+    case BlobStorageIntegrationFileType.PARQUET:
+      return {
+        contentType: "application/vnd.apache.parquet",
+        extension: "parquet",
+      };
     default:
       // eslint-disable-next-line no-case-declarations
       const _exhaustiveCheck: never = fileType;
@@ -156,6 +162,7 @@ const processBlobStorageExport = async (config: {
   type: BlobStorageIntegrationType;
   table: "traces" | "observations" | "scores" | "observations_v2"; // observations_v2 is the events table
   fileType: BlobStorageIntegrationFileType;
+  compressed?: boolean;
 }) => {
   logger.info(
     `[BLOB INTEGRATION] Processing ${config.table} export for project ${config.projectId}`,
@@ -221,18 +228,28 @@ const processBlobStorageExport = async (config: {
         throw new Error(`Unsupported table type: ${config.table}`);
     }
 
-    const fileStream = pipeline(
-      dataStream,
-      streamTransformations[config.fileType](),
-      (err) => {
-        if (err) {
-          logger.error(
-            "[BLOB INTEGRATION] Getting data from DB for blob storage integration failed: ",
-            err,
+    const fileStream =
+      config.fileType === BlobStorageIntegrationFileType.PARQUET
+        ? createBlobStorageParquetStream(dataStream, config.table, {
+            compressed: config.compressed,
+          }).on("error", (err) => {
+            logger.error(
+              "[BLOB INTEGRATION] Getting/encoding Parquet data for blob storage integration failed: ",
+              err,
+            );
+          })
+        : pipeline(
+            dataStream,
+            streamTransformations[config.fileType](),
+            (err) => {
+              if (err) {
+                logger.error(
+                  "[BLOB INTEGRATION] Getting data from DB for blob storage integration failed: ",
+                  err,
+                );
+              }
+            },
           );
-        }
-      },
-    );
 
     // Upload the file to cloud storage
     // For CSV exports, use larger part size to handle big files
@@ -360,6 +377,7 @@ export const handleBlobStorageIntegrationProjectJob = async (
       forcePathStyle: blobStorageIntegration.forcePathStyle || undefined,
       type: blobStorageIntegration.type,
       fileType: blobStorageIntegration.fileType,
+      compressed: blobStorageIntegration.compressed,
     };
 
     // Check if this project should only export traces (legacy behavior via env var)
