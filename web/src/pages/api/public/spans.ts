@@ -33,6 +33,7 @@ const rejectLegacy = (): never => {
 export default withMiddlewares({
   POST: createAuthedProjectAPIRoute({
     name: "Create Span (Legacy)",
+    action: "traces:create",
     bodySchema: PostSpansV1Body,
     responseSchema: PostSpansV1Response,
     fn: async ({ body, auth, res }) => {
@@ -67,6 +68,7 @@ export default withMiddlewares({
   }),
   PATCH: createAuthedProjectAPIRoute({
     name: "Update Span (Legacy)",
+    action: "traces:create",
     bodySchema: PatchSpansV1Body,
     responseSchema: PatchSpansV1Response,
     fn: async ({ body, auth, res }) => {

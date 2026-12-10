@@ -61,6 +61,11 @@ export const env = createEnv({
     // English-only deployment.
     LITEFUSE_I18N_LOCALES: z.string().default("en,zh-CN"),
     LITEFUSE_ENABLE_EXPERIMENTAL_FEATURES: z.enum(["true", "false"]).optional(),
+    // Allows creating INGESTION and VIEWER project API keys. Enable only after
+    // every web instance runs a version that understands key permissions.
+    LITEFUSE_API_KEY_PERMISSIONS_ENABLED: z
+      .enum(["true", "false"])
+      .default("false"),
     SALT: z.string({
       required_error:
         "A strong Salt is required to encrypt API keys securely. See: https://litefuse.ai/self-hosting#deploy-the-container",
@@ -488,6 +493,8 @@ export const env = createEnv({
     STRIPE_TEST_CLOCK_ID: process.env.STRIPE_TEST_CLOCK_ID,
     LITEFUSE_ENABLE_EXPERIMENTAL_FEATURES:
       process.env.LITEFUSE_ENABLE_EXPERIMENTAL_FEATURES,
+    LITEFUSE_API_KEY_PERMISSIONS_ENABLED:
+      process.env.LITEFUSE_API_KEY_PERMISSIONS_ENABLED,
     LITEFUSE_I18N_LOCALES: process.env.LITEFUSE_I18N_LOCALES,
     LITEFUSE_TEAM_SLACK_WEBHOOK: process.env.LITEFUSE_TEAM_SLACK_WEBHOOK,
     LITEFUSE_NEW_USER_SIGNUP_WEBHOOK:

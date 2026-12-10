@@ -11,6 +11,7 @@ import { getTracesBySessionId } from "@langfuse/shared/src/server";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Session",
+    action: "sessions:read",
     querySchema: GetSessionV1Query,
     responseSchema: GetSessionV1Response,
     fn: async ({ query, auth }) => {

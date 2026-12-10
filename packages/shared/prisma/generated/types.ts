@@ -10,6 +10,13 @@ export const ApiKeyScope = {
   PROJECT: "PROJECT",
 } as const;
 export type ApiKeyScope = (typeof ApiKeyScope)[keyof typeof ApiKeyScope];
+export const ApiKeyPermission = {
+  FULL: "FULL",
+  INGESTION: "INGESTION",
+  VIEWER: "VIEWER",
+} as const;
+export type ApiKeyPermission =
+  (typeof ApiKeyPermission)[keyof typeof ApiKeyPermission];
 export const Role = {
   OWNER: "OWNER",
   ADMIN: "ADMIN",
@@ -264,6 +271,7 @@ export type ApiKey = {
   project_id: string | null;
   organization_id: string | null;
   scope: Generated<ApiKeyScope>;
+  permission: Generated<ApiKeyPermission>;
 };
 export type AuditLog = {
   id: string;

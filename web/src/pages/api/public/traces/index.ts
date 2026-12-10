@@ -44,6 +44,7 @@ const rejectLegacy = (): never => {
 export default withMiddlewares({
   POST: createAuthedProjectAPIRoute({
     name: "Create Trace (Legacy)",
+    action: "traces:create",
     bodySchema: PostTracesV1Body,
     responseSchema: PostTracesV1Response, // Adjust this if you have a specific response schema
     rateLimitResource: "legacy-ingestion",
@@ -77,6 +78,7 @@ export default withMiddlewares({
 
   GET: createAuthedProjectAPIRoute({
     name: "Get Traces",
+    action: "traces:read",
     querySchema: GetTracesV1Query,
     responseSchema: GetTracesV1Response,
     fn: async ({ query, auth }) => {
@@ -197,6 +199,7 @@ export default withMiddlewares({
 
   DELETE: createAuthedProjectAPIRoute({
     name: "Delete Multiple Traces",
+    action: "traces:delete",
     bodySchema: DeleteTracesV1Body,
     responseSchema: DeleteTracesV1Response,
     rateLimitResource: "trace-delete",

@@ -22,6 +22,7 @@ import {
 } from "@/src/components/ui/table";
 import { usePostHogClientCapture } from "@/src/features/posthog-analytics/usePostHogClientCapture";
 import { CreateApiKeyButton } from "@/src/features/public-api/components/CreateApiKeyButton";
+import { ApiKeyPermissionBadge } from "@/src/features/public-api/components/ApiKeyPermission";
 import { useHasProjectAccess } from "@/src/features/rbac/utils/checkProjectAccess";
 import { useHasOrganizationAccess } from "@/src/features/rbac/utils/checkOrganizationAccess";
 import { api } from "@/src/utils/api";
@@ -78,6 +79,9 @@ export function ApiKeyList(props: { entityId: string; scope: ApiKeyScope }) {
     );
   const apiKeysQuery =
     props.scope === "project" ? projectApiKeysQuery : organizationApiKeysQuery;
+  const permissionByKeyId = new Map(
+    projectApiKeysQuery.data?.map((key) => [key.id, key.permission]),
+  );
 
   if (!hasAccess) {
     return (
@@ -125,6 +129,11 @@ export function ApiKeyList(props: { entityId: string; scope: ApiKeyScope }) {
                 {t("Created")}
               </TableHead>
               <TableHead className="text-primary">{t("Note")}</TableHead>
+              {scope === "project" && (
+                <TableHead className="text-primary">
+                  {t("Permissions")}
+                </TableHead>
+              )}
               <TableHead className="text-primary">{t("Public Key")}</TableHead>
               <TableHead className="text-primary">{t("Secret Key")}</TableHead>
               {/* <TableHead className="text-primary">Last used</TableHead> */}
@@ -134,7 +143,10 @@ export function ApiKeyList(props: { entityId: string; scope: ApiKeyScope }) {
           <TableBody className="text-muted-foreground">
             {apiKeysQuery.data?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center">
+                <TableCell
+                  colSpan={scope === "project" ? 6 : 5}
+                  className="text-center"
+                >
                   {t("None")}
                 </TableCell>
               </TableRow>
@@ -154,6 +166,13 @@ export function ApiKeyList(props: { entityId: string; scope: ApiKeyScope }) {
                       scope={scope}
                     />
                   </TableCell>
+                  {scope === "project" && (
+                    <TableCell>
+                      <ApiKeyPermissionBadge
+                        permission={permissionByKeyId.get(apiKey.id)}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell className="font-mono">
                     <CodeView
                       className="inline-block text-xs"

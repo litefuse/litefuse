@@ -2,6 +2,7 @@ import {
   OrgEnrichedApiKey,
   createBasicAuthHeader,
   createOrgProjectAndApiKey,
+  getApiKeyCacheKey,
 } from "@langfuse/shared/src/server";
 import { Prisma, type PrismaClient, prisma } from "@langfuse/shared/src/db";
 import { env } from "@/src/env.mjs";
@@ -324,7 +325,7 @@ describe("Authenticate API calls", () => {
 
       const cachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(cachedKey).toBeNull();
 
@@ -335,7 +336,7 @@ describe("Authenticate API calls", () => {
 
       const cachedKey2 = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
 
       expect(cachedKey2).not.toBeNull();
@@ -420,14 +421,14 @@ describe("Authenticate API calls", () => {
       // Add the non-scoped key to Redis
       await setRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
         JSON.stringify(nonScopedKey),
       );
 
       // Verify the key is in Redis
       const cachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(cachedKey).not.toBeNull();
 
@@ -447,7 +448,7 @@ describe("Authenticate API calls", () => {
       // The invalid key should be removed from Redis
       const cachedKeyAfterAuth = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
 
       // A new valid key should be added to Redis after fallback to Postgres
@@ -567,7 +568,7 @@ describe("Authenticate API calls", () => {
 
       const cachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(cachedKey).not.toBeNull();
 
@@ -588,6 +589,7 @@ describe("Authenticate API calls", () => {
         orgId: testApiKey.orgId,
         plan: "cloud:developer",
         scope: "PROJECT",
+        permission: "FULL",
       });
     });
 
@@ -623,7 +625,7 @@ describe("Authenticate API calls", () => {
 
       const ttl = await getRedisTtl(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
 
       expect(ttl).toBeGreaterThan(env.LITEFUSE_CACHE_API_KEY_TTL_SECONDS - 2);
@@ -638,7 +640,7 @@ describe("Authenticate API calls", () => {
 
       const ttl2 = await getRedisTtl(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
 
       expect(ttl2).toBeGreaterThan(env.LITEFUSE_CACHE_API_KEY_TTL_SECONDS - 2);
@@ -667,7 +669,7 @@ describe("Authenticate API calls", () => {
 
       const cachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(cachedKey).not.toBeNull();
 
@@ -695,7 +697,7 @@ describe("Authenticate API calls", () => {
 
       const deletedCachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(deletedCachedKey).toBeNull();
     });
@@ -746,7 +748,7 @@ describe("Authenticate API calls", () => {
 
       const cachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(cachedKey).not.toBeNull();
 
@@ -756,7 +758,7 @@ describe("Authenticate API calls", () => {
 
       const invalidatedCachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(invalidatedCachedKey).toBeNull();
     });
@@ -802,7 +804,7 @@ describe("Authenticate API calls", () => {
 
       const cachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(cachedKey).not.toBeNull();
 
@@ -812,9 +814,34 @@ describe("Authenticate API calls", () => {
 
       const invalidatedCachedKey = await getRedisValue(
         redis,
-        `api-key:${apiKey?.fastHashedSecretKey}`,
+        getApiKeyCacheKey(apiKey?.fastHashedSecretKey ?? ""),
       );
       expect(invalidatedCachedKey).toBeNull();
+    });
+
+    it("should also invalidate entries cached by the previous version", async () => {
+      // Put the key into the current cache.
+      await new ApiAuthService(prisma, redis).verifyAuthHeaderAndReturnScope(
+        getValidAuthHeader(),
+      );
+      await new ApiAuthService(prisma, redis).verifyAuthHeaderAndReturnScope(
+        getValidAuthHeader(),
+      );
+      const apiKey = await prisma.apiKey.findUniqueOrThrow({
+        where: { publicKey: testApiKey.publicKey },
+      });
+      // Instances on the previous version cache under the unversioned prefix.
+      await setRedisValue(
+        redis,
+        `api-key:${apiKey.fastHashedSecretKey}`,
+        JSON.stringify({ stale: true }),
+      );
+
+      await new ApiAuthService(prisma, redis).invalidateCachedProjectApiKeys(
+        testApiKey.projectId,
+      );
+
+      expect(await getApiKeyCacheKeys(redis)).toEqual([]);
     });
 
     it("if no keys in redis, invalidating project keys should do nothing", async () => {
@@ -847,6 +874,150 @@ describe("Authenticate API calls", () => {
 
       const keys = await getApiKeyCacheKeys(redis);
       expect(keys.length).toBe(0);
+    });
+  });
+
+  describe("API key permissions", () => {
+    let redis: RedisTestClient;
+
+    const setPermission = async (
+      permission: "FULL" | "INGESTION" | "VIEWER",
+    ) => {
+      await prisma.apiKey.update({
+        where: { id: testApiKey.id },
+        data: { permission },
+      });
+    };
+
+    const verify = (client: PrismaClient, header: string) =>
+      new ApiAuthService(client, redis).verifyAuthHeaderAndReturnScope(header);
+
+    beforeAll(async () => {
+      redis = createRedisClient();
+      await ensureRedisReady(redis);
+    }, 20_000);
+
+    beforeEach(async () => {
+      if (redis.status === "close" || redis.status === "end") {
+        redis = createRedisClient();
+      }
+      await ensureRedisReady(redis);
+      await clearApiKeyCacheSafely(redis);
+    }, 20_000);
+
+    afterEach(async () => {
+      await clearApiKeyCacheSafely(redis);
+    }, 20_000);
+
+    afterAll(() => {
+      redis.disconnect();
+    }, 20_000);
+
+    it.each([
+      ["FULL", "project"],
+      ["INGESTION", "ingestion"],
+      ["VIEWER", "viewer"],
+    ] as const)(
+      "maps a %s project key to the %s access level",
+      async (permission, accessLevel) => {
+        await setPermission(permission);
+
+        const auth = await verify(prisma, getValidAuthHeader());
+
+        expect(auth).toMatchObject({
+          validKey: true,
+          scope: { accessLevel, projectId: testApiKey.projectId },
+        });
+      },
+    );
+
+    it("keeps the permission when the key is served from the redis cache", async () => {
+      await setPermission("INGESTION");
+      // The first call stores the fast hash, the second caches the key.
+      await verify(prisma, getValidAuthHeader());
+      await verify(prisma, getValidAuthHeader());
+
+      const unusedPrisma = {
+        apiKey: { findUnique: jest.fn(), update: jest.fn() },
+      };
+      const auth = await verify(
+        unusedPrisma as unknown as PrismaClient,
+        getValidAuthHeader(),
+      );
+
+      expect(unusedPrisma.apiKey.findUnique).not.toHaveBeenCalled();
+      expect(auth).toMatchObject({
+        validKey: true,
+        scope: { accessLevel: "ingestion" },
+      });
+    });
+
+    it("ignores cache entries written by versions without key permissions", async () => {
+      await setPermission("INGESTION");
+      await verify(prisma, getValidAuthHeader());
+      const dbKey = await prisma.apiKey.findUniqueOrThrow({
+        where: { id: testApiKey.id },
+      });
+      const legacyCacheKey = `api-key:${dbKey.fastHashedSecretKey}`;
+      const legacyEntry = JSON.stringify({
+        id: dbKey.id,
+        note: dbKey.note,
+        publicKey: dbKey.publicKey,
+        displaySecretKey: dbKey.displaySecretKey,
+        createdAt: dbKey.createdAt.toISOString(),
+        lastUsedAt: null,
+        expiresAt: null,
+        fastHashedSecretKey: dbKey.fastHashedSecretKey,
+        hashedSecretKey: dbKey.hashedSecretKey,
+        orgId: testApiKey.orgId,
+        plan: "cloud:developer",
+        isIngestionSuspended: false,
+        scope: "PROJECT",
+        projectId: testApiKey.projectId,
+      });
+      await setRedisValue(redis, legacyCacheKey, legacyEntry);
+
+      const auth = await verify(prisma, getValidAuthHeader());
+
+      expect(auth).toMatchObject({
+        validKey: true,
+        scope: { accessLevel: "ingestion" },
+      });
+    });
+
+    it("stops accepting a key once an instance on the previous version deletes it", async () => {
+      await verify(prisma, getValidAuthHeader());
+      await verify(prisma, getValidAuthHeader());
+      const dbKey = await prisma.apiKey.findUniqueOrThrow({
+        where: { id: testApiKey.id },
+      });
+
+      // The previous version deletes the row and evicts `api-key:<hash>`.
+      await prisma.apiKey.delete({ where: { id: dbKey.id } });
+      await redis.del(`api-key:${dbKey.fastHashedSecretKey}`);
+
+      const auth = await verify(prisma, getValidAuthHeader());
+      expect(auth.validKey).toBe(false);
+    });
+
+    it.each(["INGESTION", "VIEWER"] as const)(
+      "rejects public-key-only bearer auth for a %s key",
+      async (permission) => {
+        await setPermission(permission);
+
+        const auth = await verify(prisma, `Bearer ${testApiKey.publicKey}`);
+
+        expect(auth.validKey).toBe(false);
+      },
+    );
+
+    it("allows public-key-only bearer auth for a FULL key to submit scores", async () => {
+      const auth = await verify(prisma, `Bearer ${testApiKey.publicKey}`);
+
+      expect(auth).toMatchObject({
+        validKey: true,
+        scope: { accessLevel: "scores" },
+      });
     });
   });
 });

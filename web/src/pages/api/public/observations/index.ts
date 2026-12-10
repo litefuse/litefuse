@@ -21,6 +21,7 @@ import {
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Observations",
+    action: "traces:read",
     querySchema: GetObservationsV1Query,
     responseSchema: GetObservationsV1Response,
     fn: async ({ query, auth }) => {

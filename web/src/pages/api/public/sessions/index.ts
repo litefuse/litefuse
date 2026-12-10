@@ -9,6 +9,7 @@ import { createAuthedProjectAPIRoute } from "@/src/features/public-api/server/cr
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Sessions",
+    action: "sessions:read",
     querySchema: GetSessionsV1Query,
     responseSchema: GetSessionsV1Response,
     fn: async ({ query, auth }) => {

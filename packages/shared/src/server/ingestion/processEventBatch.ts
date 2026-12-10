@@ -3,11 +3,13 @@ import { z } from "zod/v4";
 
 import { env } from "../../env";
 import {
+  ForbiddenError,
   InvalidRequestError,
   LangfuseNotFoundError,
   UnauthorizedError,
 } from "../../errors";
 import { AuthHeaderValidVerificationResultIngestion } from "../auth/types";
+import { isIngestionEventAuthorized } from "../auth/apiKeyAuthorization";
 import { getDorisEntityType } from "../doris/schemaUtils";
 import {
   getCurrentSpan,
@@ -167,10 +169,15 @@ export const processEventBatch = async (
         });
         return [];
       }
-      if (!isAuthorized(parsed.data, authCheck)) {
+      if (
+        !isIngestionEventAuthorized({
+          eventType: parsed.data.type,
+          accessLevel: authCheck.scope.accessLevel,
+        })
+      ) {
         authenticationErrors.push({
           id: parsed.data.id,
-          error: new UnauthorizedError("Access Scope Denied"),
+          error: new ForbiddenError("Access Scope Denied"),
         });
         return [];
       }
@@ -355,24 +362,6 @@ export const processEventBatch = async (
   );
 };
 
-const isAuthorized = (
-  event: IngestionEventType,
-  authScope: AuthHeaderValidVerificationResultIngestion,
-): boolean => {
-  if (event.type === eventTypes.SDK_LOG) {
-    return true;
-  }
-
-  if (event.type === eventTypes.SCORE_CREATE) {
-    return (
-      authScope.scope.accessLevel === "scores" ||
-      authScope.scope.accessLevel === "project"
-    );
-  }
-
-  return authScope.scope.accessLevel === "project";
-};
-
 /**
  * Sorts a batch of ingestion events. Orders by: updating events last, sorted by timestamp asc.
  */
@@ -427,6 +416,13 @@ export const aggregateBatchResult = (
         id: error.id,
         status: 401,
         message: "Authentication error",
+        error: error.error.message,
+      });
+    } else if (error.error instanceof ForbiddenError) {
+      returnedErrors.push({
+        id: error.id,
+        status: 403,
+        message: "Access denied",
         error: error.error.message,
       });
     } else if (error.error instanceof LangfuseNotFoundError) {
