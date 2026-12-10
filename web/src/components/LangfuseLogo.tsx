@@ -20,7 +20,7 @@ export const LangfuseIcon = ({
       src={`${env.NEXT_PUBLIC_BASE_PATH ?? ""}/litefuse-icon.svg`}
       width={size}
       height={size}
-      alt={t("DeepTrace Icon")}
+      alt={t("DeepTrack Icon")}
       className={className}
     />
   );
@@ -37,7 +37,7 @@ const LangfuseLogotypeOrCustomized = ({ size }: { size: "sm" | "xl" }) => {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={uiCustomization.logoLightModeHref}
-          alt={t("DeepTrace Logo")}
+          alt={t("DeepTrack Logo")}
           className={cn(
             "group-data-[collapsible=icon]:hidden dark:hidden",
             size === "sm" ? "max-h-4 max-w-14" : "max-h-5 max-w-16",
@@ -46,7 +46,7 @@ const LangfuseLogotypeOrCustomized = ({ size }: { size: "sm" | "xl" }) => {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={uiCustomization.logoDarkModeHref}
-          alt={t("DeepTrace Logo")}
+          alt={t("DeepTrack Logo")}
           className={cn(
             "hidden group-data-[collapsible=icon]:hidden dark:block",
             size === "sm" ? "max-h-4 max-w-14" : "max-h-5 max-w-16",
@@ -70,7 +70,7 @@ const LangfuseLogotypeOrCustomized = ({ size }: { size: "sm" | "xl" }) => {
           size === "sm" ? "text-sm" : "text-xl",
         )}
       >
-        {t("DeepTrace")}
+        {t("DeepTrack")}
       </span>
     </div>
   );

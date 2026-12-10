@@ -31,8 +31,8 @@ export function useLayoutMetadata(
 
     // Determine page title from active route
     const title = activePathName
-      ? `${t(activePathName)} | DeepTrace`
-      : "DeepTrace";
+      ? `${t(activePathName)} | DeepTrack`
+      : "DeepTrack";
 
     // Use dev favicon in DEV region for visual distinction
     // Using SVG for modern browsers with PNG fallback specified in sizes
