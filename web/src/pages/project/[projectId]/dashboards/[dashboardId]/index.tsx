@@ -428,7 +428,7 @@ export default function DashboardDetail() {
                 )
               : t("Dashboard")) +
             (dashboard.data?.owner === "LANGFUSE"
-              ? t(" (Litefuse Maintained)")
+              ? t(" (DeepTrack Maintained)")
               : ""),
           breadcrumb: [
             {

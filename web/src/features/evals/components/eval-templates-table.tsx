@@ -488,7 +488,7 @@ export default function EvalsTemplateTable({
             <DialogTitle>{t("Update running evaluators?")}</DialogTitle>
             <DialogDescription>
               {t(
-                "Do you want all running evaluators attached to the original Litefuse evaluator to reference your new project-level version?",
+                "Do you want all running evaluators attached to the original DeepTrack evaluator to reference your new project-level version?",
               )}
               <br />
               <br />

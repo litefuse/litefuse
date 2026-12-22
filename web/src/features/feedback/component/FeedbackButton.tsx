@@ -24,7 +24,7 @@ interface FeedbackDialogProps {
 export function FeedbackButtonWrapper({
   className,
   children,
-  description = "What do you think about Litefuse? What can be improved? Please share it with the community on GitHub to shape the future of Litefuse.",
+  description = "What do you think about DeepTrack? What can be improved? Please share it with the community on GitHub to shape the future of DeepTrack.",
   title = "Provide Feedback",
 }: FeedbackDialogProps) {
   const { t } = useTranslation();

@@ -59,7 +59,7 @@ export const webhookSchema = z.object({
         },
         {
           message: i18nKey(
-            "This header is automatically added by Litefuse and cannot be customized",
+            "This header is automatically added by DeepTrack and cannot be customized",
           ),
         },
       ),
@@ -188,7 +188,7 @@ export const WebhookActionForm: React.FC<WebhookActionFormProps> = ({
         {/* Default Headers Section */}
         <div className="mb-4">
           <FormDescription className="mb-2">
-            {t("Default headers (automatically added by Litefuse):")}
+            {t("Default headers (automatically added by DeepTrack):")}
           </FormDescription>
           {Object.entries({
             ...WebhookDefaultHeaders,

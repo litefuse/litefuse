@@ -22,7 +22,7 @@ export const getMaintainer = (
       // Also an i18n key, see MAINTAINER_LABELS below.
       return `${getPartnerName(evalTemplate.partner)} maintained`;
     }
-    return i18nKey("Litefuse maintained");
+    return i18nKey("DeepTrack maintained");
   }
   return i18nKey("User maintained");
 };

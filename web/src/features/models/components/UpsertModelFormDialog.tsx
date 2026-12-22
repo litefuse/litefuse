@@ -403,7 +403,7 @@ export const UpsertModelFormDialog = (({
                     </Select>
                     <FormDescription>
                       <Trans
-                        i18nKey="Optionally, Litefuse can tokenize the input and output of a generation if no unit counts are ingested. This is useful for e.g. streamed OpenAI completions. For details on the supported tokenizers, see the <0>docs</0>."
+                        i18nKey="Optionally, DeepTrack can tokenize the input and output of a generation if no unit counts are ingested. This is useful for e.g. streamed OpenAI completions. For details on the supported tokenizers, see the <0>docs</0>."
                         components={[
                           <Link
                             key="0"

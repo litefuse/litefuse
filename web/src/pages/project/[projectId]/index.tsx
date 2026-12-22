@@ -245,7 +245,7 @@ export default function Dashboard() {
                 <FeedbackButtonWrapper
                   title={t("Request Chart")}
                   description={t(
-                    "Your feedback matters! Let the Litefuse team know what additional data or metrics you'd like to see in your dashboard.",
+                    "Your feedback matters! Let the DeepTrack team know what additional data or metrics you'd like to see in your dashboard.",
                   )}
                   className="hidden lg:flex"
                 >

@@ -64,7 +64,7 @@ export const sendCommentMentionEmail = async ({
       to: mentionedUserEmail,
       from: {
         address: env.EMAIL_FROM_ADDRESS,
-        name: "Litefuse",
+        name: "DeepTrack",
       },
       subject,
       html: htmlTemplate,

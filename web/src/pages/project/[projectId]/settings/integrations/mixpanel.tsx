@@ -92,7 +92,7 @@ export default function MixpanelIntegrationSettings() {
     >
       <p className="text-primary mb-4 text-sm">
         <Trans
-          i18nKey="Integrate with <0>Mixpanel</0> to sync your Litefuse traces, generations, and scores for advanced product analytics. Upon activation, all historical data from your project will be synced. After the initial sync, new data is automatically synced every hour to keep your Mixpanel dashboards up to date."
+          i18nKey="Integrate with <0>Mixpanel</0> to sync your DeepTrack traces, generations, and scores for advanced product analytics. Upon activation, all historical data from your project will be synced. After the initial sync, new data is automatically synced every hour to keep your Mixpanel dashboards up to date."
           components={[
             <Link key="0" href="https://mixpanel.com" className="underline" />,
           ]}

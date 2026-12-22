@@ -68,7 +68,7 @@ export function AuditLogsTable(props: AuditLogsTableProps) {
       accessorKey: "actor",
       header: t("Actor"),
       headerTooltip: {
-        description: t("The actor within Litefuse who performed the action."),
+        description: t("The actor within DeepTrack who performed the action."),
       },
       cell: (row) => {
         const actor = row.getValue() as AuditLogRow["actor"];

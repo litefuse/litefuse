@@ -57,7 +57,7 @@ export const NewPrompt = () => {
           : t("Create new prompt"),
         help: {
           description: t(
-            "Manage and version your prompts in Litefuse. Edit and update them via the UI and SDK. Retrieve the production version via the SDKs. Learn more in the docs.",
+            "Manage and version your prompts in DeepTrack. Edit and update them via the UI and SDK. Retrieve the production version via the SDKs. Learn more in the docs.",
           ),
           href: "https://litefuse.ai/docs/prompts",
         },
@@ -67,7 +67,7 @@ export const NewPrompt = () => {
       {initialPrompt ? (
         <p className="text-muted-foreground text-sm">
           {t(
-            "Prompts are immutable in Litefuse. To update a prompt, create a new version.",
+            "Prompts are immutable in DeepTrack. To update a prompt, create a new version.",
           )}
         </p>
       ) : null}

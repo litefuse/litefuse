@@ -91,7 +91,7 @@ export const ResizableImage = ({
 
   const displayError = src.includes("http")
     ? t(
-        "Cannot load image. Http images are not rendered in Litefuse for security reasons",
+        "Cannot load image. Http images are not rendered in DeepTrack for security reasons",
       )
     : t("Cannot load image. Invalid image URL");
 

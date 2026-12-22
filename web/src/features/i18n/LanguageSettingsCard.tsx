@@ -15,7 +15,7 @@ export function LanguageSettingsCard() {
       <Header title={t("Language")} />
       <Card className="p-3">
         <p className="text-primary mb-4 text-sm">
-          {t("Choose the language of the Litefuse interface.")}
+          {t("Choose the language of the DeepTrack interface.")}
         </p>
         <LanguageSwitcher />
       </Card>

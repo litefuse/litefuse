@@ -66,7 +66,7 @@ export const ErrorNotification: React.FC<ErrorNotificationProps> = ({
               setOpen(true);
             }}
           >
-            {t("Report issue to Litefuse team")}
+            {t("Report issue to DeepTrack team")}
           </Button>
         )}
       </div>

@@ -19,21 +19,21 @@ export function V4BetaIntroDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onConfirm()}>
       <DialogContent
         className="[&>div:last-child]:hidden"
-        aria-label={t("Welcome to a faster Litefuse")}
+        aria-label={t("Welcome to a faster DeepTrack")}
       >
         <DialogBody>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/v4-beta-intro.jpg"
             alt={t(
-              "Litefuse gets Faster - performance comparison showing 5x to 165x speedups",
+              "DeepTrack gets Faster - performance comparison showing 5x to 165x speedups",
             )}
             className="w-full rounded-md"
           />
           <ul className="flex flex-col gap-3">
             <li className="text-muted-foreground text-sm">
               <span className="text-foreground block font-medium">
-                {t("Welcome to a faster Litefuse")}
+                {t("Welcome to a faster DeepTrack")}
               </span>{" "}
               {t(
                 "We've rebuilt the data model around observations rather than traces, which means charts, filters, and APIs are dramatically faster.",

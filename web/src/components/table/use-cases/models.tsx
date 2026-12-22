@@ -61,7 +61,7 @@ const modelConfigDescriptions = {
   config:
     "Some tokenizers require additional configuration (e.g. openai tiktoken). See docs for details.",
   maintainer:
-    "Maintainer of the model. Litefuse managed models can be cloned, user managed models can be edited and deleted. To supersede a Litefuse managed model, set the custom model name to the Litefuse model name.",
+    "Maintainer of the model. DeepTrack managed models can be cloned, user managed models can be edited and deleted. To supersede a DeepTrack managed model, set the custom model name to the DeepTrack model name.",
   lastUsed: "Start time of the latest generation using this model",
 } as const;
 
@@ -150,7 +150,7 @@ export default function ModelTable({ projectId }: { projectId: string }) {
                 )}
               </TooltipTrigger>
               <TooltipContent>
-                {isLitefuse ? t("Litefuse maintained") : t("User maintained")}
+                {isLitefuse ? t("DeepTrack maintained") : t("User maintained")}
               </TooltipContent>
             </Tooltip>
           </div>

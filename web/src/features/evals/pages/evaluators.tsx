@@ -65,7 +65,7 @@ export default function EvaluatorsPage() {
           title: t("LLM-as-a-Judge Evaluators"),
           help: {
             description: t(
-              "Configure a Litefuse managed or custom evaluator to evaluate incoming traces.",
+              "Configure a DeepTrack managed or custom evaluator to evaluate incoming traces.",
             ),
             href: "https://litefuse.ai/docs/evaluation/evaluation-methods/llm-as-a-judge",
           },
@@ -84,7 +84,7 @@ export default function EvaluatorsPage() {
           title: t("LLM-as-a-Judge Evaluators"),
           help: {
             description: t(
-              "Configure a Litefuse managed or custom evaluator to evaluate incoming traces.",
+              "Configure a DeepTrack managed or custom evaluator to evaluate incoming traces.",
             ),
             href: "https://litefuse.ai/docs/evaluation/evaluation-methods/llm-as-a-judge",
           },

@@ -88,7 +88,7 @@ export const naturalLanguageFilterRouter = createTRPCRouter({
         if (!env.LITEFUSE_AI_FEATURES_PROJECT_ID) {
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
-            message: "Litefuse AI Features not configured.",
+            message: "DeepTrack AI Features not configured.",
           });
         }
 

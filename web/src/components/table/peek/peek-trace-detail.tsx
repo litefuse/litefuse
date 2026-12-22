@@ -39,7 +39,7 @@ export const PeekViewTraceDetail = ({ projectId }: { projectId: string }) => {
           {t("Trace ID: {{id}}", { id: peekId })}
           <br />
           {t(
-            "This trace may not have reached Litefuse yet, or it belongs to a different project.",
+            "This trace may not have reached DeepTrack yet, or it belongs to a different project.",
           )}
         </p>
       </div>

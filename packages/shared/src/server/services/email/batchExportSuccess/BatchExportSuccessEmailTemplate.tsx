@@ -26,7 +26,7 @@ export const BatchExportSuccessEmailTemplate = ({
   userName,
   batchExportName,
 }: BatchExportSuccessTemplateProps) => {
-  const previewText = `Download your data export from Litefuse`;
+  const previewText = `Download your data export from DeepTrack`;
 
   return (
     <Html>

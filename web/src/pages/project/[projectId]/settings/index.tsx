@@ -315,7 +315,7 @@ const Integrations = (props: { projectId: string }) => {
           <PostHogLogo className="text-foreground mb-4 w-40" />
           <p className="text-primary mb-4 text-sm">
             {t(
-              "We have teamed up with PostHog (OSS product analytics) to make Litefuse Events/Metrics available in your Posthog Dashboards.",
+              "We have teamed up with PostHog (OSS product analytics) to make DeepTrack Events/Metrics available in your Posthog Dashboards.",
             )}
           </p>
           <div className="flex items-center gap-2">
@@ -341,7 +341,7 @@ const Integrations = (props: { projectId: string }) => {
           <MixpanelLogo className="text-foreground mb-4 w-20" />
           <p className="text-primary mb-4 text-sm">
             {t(
-              "Integrate with Mixpanel to sync your Litefuse traces, generations, and scores for advanced product analytics and insights.",
+              "Integrate with Mixpanel to sync your DeepTrack traces, generations, and scores for advanced product analytics and insights.",
             )}
           </p>
           <div className="flex items-center gap-2">
@@ -397,7 +397,7 @@ const Integrations = (props: { projectId: string }) => {
           </div>
           <p className="text-primary mb-4 text-sm">
             {t(
-              "Connect a Slack workspace and create channel automations to receive Litefuse alerts natively in Slack.",
+              "Connect a Slack workspace and create channel automations to receive DeepTrack alerts natively in Slack.",
             )}
           </p>
           <div className="flex items-center gap-2">

@@ -34,7 +34,7 @@ export const MembershipInvitationTemplate = ({
   emailFromAddress,
   cloudRegion,
 }: MembershipInvitationTemplateProps) => {
-  const previewText = `Join ${invitedByUsername} on Litefuse`;
+  const previewText = `Join ${invitedByUsername} on DeepTrack`;
 
   return (
     <Html>
@@ -44,7 +44,7 @@ export const MembershipInvitationTemplate = ({
         <Body className="mx-auto my-auto bg-background font-sans">
           <Container className="mx-auto my-10 w-[465px] rounded border border-solid border-[#eaeaea] p-5">
             <Heading className="mx-0 my-[30px] p-0 text-center text-2xl font-normal text-black">
-              Join <strong>{orgName}</strong> on <strong>Litefuse</strong>
+              Join <strong>{orgName}</strong> on <strong>DeepTrack</strong>
             </Heading>
             <Text className="text-sm leading-6 text-black">Hello,</Text>
             <Text className="text-sm leading-6 text-black">
@@ -55,8 +55,8 @@ export const MembershipInvitationTemplate = ({
               ) has invited you to join the <strong>{orgName}</strong>{" "}
               organization on
               {cloudRegion
-                ? ` Litefuse (${cloudRegion} data region)`
-                : " Litefuse"}
+                ? ` DeepTrack (${cloudRegion} data region)`
+                : " DeepTrack"}
               .
             </Text>
             <Section className="mb-4 mt-8 text-center">

@@ -22,8 +22,8 @@ export const SURVEY_QUESTIONS: SurveyQuestion[] = [
     options: [
       i18nKey("Invited by team"),
       i18nKey("Just looking around"),
-      i18nKey("Evaluating / Testing Litefuse"),
-      i18nKey("Start using Litefuse"),
+      i18nKey("Evaluating / Testing DeepTrack"),
+      i18nKey("Start using DeepTrack"),
       i18nKey("Migrating from other solution"),
       i18nKey("Migrating from self-hosted"),
     ],

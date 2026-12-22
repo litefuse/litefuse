@@ -80,7 +80,7 @@ export function EstimatedCostRow(props: EstimatedCostRowProps) {
             <TooltipContent className="max-w-xs space-y-2 p-3">
               <p className="text-xs">
                 {t(
-                  "Expected cost on your linked API key (not Litefuse). Estimated from average evaluator execution cost over the last 7 days.",
+                  "Expected cost on your linked API key (not DeepTrack). Estimated from average evaluator execution cost over the last 7 days.",
                 )}
               </p>
               <div className="space-y-1">

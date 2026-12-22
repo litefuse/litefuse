@@ -74,7 +74,7 @@ const getPythonCode = (
   labels: string[],
 ) => `from langfuse import Langfuse
 
-# Initialize Litefuse client
+# Initialize DeepTrack client
 langfuse = Langfuse()
 
 # Get production prompt
@@ -94,7 +94,7 @@ const getJsCode = (
   labels: string[],
 ) => `import { LangfuseClient } from "@langfuse/client";
 
-// Initialize the Litefuse client
+// Initialize the DeepTrack client
 const langfuse = new LangfuseClient();
 
 // Get production prompt

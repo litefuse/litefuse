@@ -72,7 +72,7 @@ const CreateTextPromptInputSchema = z.object({
 export const [createTextPromptTool, handleCreateTextPrompt] = defineTool({
   name: "createTextPrompt",
   description: [
-    "Create a new text prompt version in Litefuse.",
+    "Create a new text prompt version in DeepTrack.",
     "",
     "Important:",
     "- Prompts are immutable - cannot modify existing versions",

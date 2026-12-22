@@ -51,11 +51,11 @@ export const LangfuseMediaView = ({
   if (!mediaData)
     return (
       <div className="flex items-center gap-2">
-        <span title={t("Invalid Litefuse Media Tag")}>
+        <span title={t("Invalid DeepTrack Media Tag")}>
           <ImageOff className="h-4 w-4" />
         </span>
         <span className="truncate text-sm">
-          {t("Invalid Litefuse Media Tag")}
+          {t("Invalid DeepTrack Media Tag")}
         </span>
       </div>
     );

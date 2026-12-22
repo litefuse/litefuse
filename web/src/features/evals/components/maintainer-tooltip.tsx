@@ -12,6 +12,7 @@ function MaintainerIcon({ maintainer }: { maintainer: string }) {
   if (maintainer.includes("Ragas")) {
     return <RagasLogoIcon />;
   } else if (
+    maintainer.includes("DeepTrack") ||
     maintainer.includes("Litefuse") ||
     maintainer.includes("Langfuse")
   ) {

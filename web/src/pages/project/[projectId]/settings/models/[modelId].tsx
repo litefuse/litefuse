@@ -182,7 +182,7 @@ export default function ModelDetailPage() {
                 {t("Maintained by")}
               </div>
               <div className="mt-1 text-sm">
-                {isLangfuseModel ? t("Litefuse") : t("User")}
+                {isLangfuseModel ? t("DeepTrack") : t("User")}
               </div>
             </div>
 

@@ -30,7 +30,7 @@ type SidebarNotification = {
 const notifications: SidebarNotification[] = [
   {
     id: "github-star",
-    title: i18nKey("Star Litefuse"),
+    title: i18nKey("Star DeepTrack"),
     description: i18nKey(
       "See the latest releases and help grow the community on GitHub",
     ),
@@ -38,7 +38,7 @@ const notifications: SidebarNotification[] = [
     linkContent: (t) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        alt={t("Litefuse GitHub stars")}
+        alt={t("DeepTrack GitHub stars")}
         src="https://img.shields.io/github/stars/litefuse/litefuse?label=litefuse&style=social"
       />
     ),

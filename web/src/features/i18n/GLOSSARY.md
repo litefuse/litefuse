@@ -13,8 +13,9 @@ commit.
 - One space between Chinese and adjacent Latin or digits: `使用 3 个 Token`.
 - Second person is 你, never 您.
 - Full sentences end with 。Short labels, buttons and column headers do not.
-- Keep product and protocol names in Latin: Litefuse, OpenTelemetry, Doris,
-  ClickHouse, Prisma, Slack, GitHub, Webhook, API, SDK, URL, JSON, CSV.
+- Keep product and protocol names in Latin: DeepTrack (the product name users
+  see on this branch), OpenTelemetry, Doris, ClickHouse, Prisma, Slack, GitHub,
+  Webhook, API, SDK, URL, JSON, CSV.
 - `Tokenizer` stays Latin or becomes 分词器; it is not 词元器.
 - Do not translate a string the SDK or the API reads. See
   [README](./README.md) and `locales.clienttest.ts`.

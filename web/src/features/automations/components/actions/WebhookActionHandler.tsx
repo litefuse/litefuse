@@ -152,7 +152,7 @@ export class WebhookActionHandler
           ) {
             errors.push(
               t(
-                'Header {{index}}: "{{name}}" is automatically added by Litefuse and cannot be customized',
+                'Header {{index}}: "{{name}}" is automatically added by DeepTrack and cannot be customized',
                 { index: index + 1, name: header.name },
               ),
             );

@@ -82,7 +82,7 @@ export const TracingSetup = ({
         />
         <p className="text-muted-foreground mb-4 text-sm">
           {t(
-            "Litefuse relies on OpenTelemetry to instrument your application and export LLM application/agent traces to Litefuse. You can use one of our SDKs or 50+ framework integrations. Please follow the quickstart in the documentation to add Litefuse to your application.",
+            "DeepTrack relies on OpenTelemetry to instrument your application and export LLM application/agent traces to DeepTrack. You can use one of our SDKs or 50+ framework integrations. Please follow the quickstart in the documentation to add DeepTrack to your application.",
           )}
         </p>
         <ActionButton href="https://litefuse.ai/docs/observability/get-started">
@@ -132,7 +132,7 @@ export default function TracesSetupPage() {
         title: t("Tracing Setup"),
         help: {
           description: t(
-            "Setup tracing to track and analyze your LLM calls. You can create API keys and integrate Litefuse with your application.",
+            "Setup tracing to track and analyze your LLM calls. You can create API keys and integrate DeepTrack with your application.",
           ),
           href: "https://litefuse.ai/docs/observability/overview",
         },

@@ -125,7 +125,7 @@ export const CreateExperimentsForm = ({
                 </CardTitle>
                 <CardDescription>
                   {t(
-                    "Test single prompts and model configurations via Litefuse UI.",
+                    "Test single prompts and model configurations via DeepTrack UI.",
                   )}
                 </CardDescription>
               </CardHeader>
@@ -166,7 +166,7 @@ export const CreateExperimentsForm = ({
                 </CardTitle>
                 <CardDescription>
                   {t(
-                    "Start any dataset run via the Litefuse SDKs. To configure runs via webhook, use the button below.",
+                    "Start any dataset run via the DeepTrack SDKs. To configure runs via webhook, use the button below.",
                   )}
                 </CardDescription>
               </CardHeader>

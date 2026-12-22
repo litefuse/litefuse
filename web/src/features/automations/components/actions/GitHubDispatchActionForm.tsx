@@ -118,7 +118,7 @@ export const GitHubDispatchActionForm: React.FC<
                 ? t(" Leave empty to keep existing token.")
                 : ""}{" "}
               <Link
-                href="https://github.com/settings/tokens/new?scopes=repo&description=Litefuse%20Automation"
+                href="https://github.com/settings/tokens/new?scopes=repo&description=DeepTrack%20Automation"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary inline-flex items-center hover:underline"

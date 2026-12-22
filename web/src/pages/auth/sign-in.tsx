@@ -551,7 +551,7 @@ const signInErrors = [
   {
     code: "SSOLogoutError",
     description: i18nKey(
-      "You have signed out of Litefuse, but sign-out from your identity provider could not be started. You may still be signed in there.",
+      "You have signed out of DeepTrack, but sign-out from your identity provider could not be started. You may still be signed in there.",
     ),
   },
   {

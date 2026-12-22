@@ -213,7 +213,7 @@ export function DashboardTable() {
         return row.row.original.owner === "LANGFUSE" ? (
           <span className="flex items-center gap-1 px-2 py-0.5 text-xs">
             <LangfuseIcon size={12} className="h-3 w-3" />
-            {t("Litefuse")}
+            {t("DeepTrack")}
           </span>
         ) : (
           <span className="flex gap-1 px-2 py-0.5 text-xs">

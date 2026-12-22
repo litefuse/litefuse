@@ -390,7 +390,7 @@ export default function PromptVersionTable({
         itemType: "PROMPT",
         help: {
           description: t(
-            "You can use this prompt within your application through the Litefuse SDKs and integrations. Refer to the documentation for more information.",
+            "You can use this prompt within your application through the DeepTrack SDKs and integrations. Refer to the documentation for more information.",
           ),
           href: "https://litefuse.ai/docs/prompt-management/get-started",
         },

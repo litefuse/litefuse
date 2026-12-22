@@ -210,7 +210,7 @@ export function EvaluatorSelector({
 
         {filteredTemplates.langfuse.length > 0 && (
           <>
-            <InputCommandGroup heading={t("Litefuse managed evaluators")}>
+            <InputCommandGroup heading={t("DeepTrack managed evaluators")}>
               {filteredTemplates.langfuse.map(([name, templateData]) => {
                 const latestVersion = templateData[templateData.length - 1];
                 const isInvalid = isTemplateInvalid(latestVersion);
