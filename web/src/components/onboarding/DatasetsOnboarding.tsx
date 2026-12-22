@@ -42,7 +42,7 @@ export function DatasetsOnboarding({ projectId }: { projectId: string }) {
     <SplashScreen
       title={t("Get Started with Datasets & Experiments")}
       description={t(
-        "Datasets in Litefuse are collections of inputs (and expected outputs) for your LLM application. You can run Experiments against these datasets to test new releases before deployment to production.",
+        "Datasets in DeepTrack are collections of inputs (and expected outputs) for your LLM application. You can run Experiments against these datasets to test new releases before deployment to production.",
       )}
       valuePropositions={valuePropositions}
       primaryAction={{

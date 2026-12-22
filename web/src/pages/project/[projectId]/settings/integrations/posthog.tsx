@@ -89,7 +89,7 @@ export default function PosthogIntegrationSettings() {
     >
       <p className="text-primary mb-4 text-sm">
         <Trans
-          i18nKey="We have teamed up with <0>PostHog</0> (OSS product analytics) to make Litefuse events/metrics available in your PostHog dashboards. Upon activation, all historical data from your project will be synced. After the initial sync, new data is automatically synced every hour to keep your PostHog dashboards up to date."
+          i18nKey="We have teamed up with <0>PostHog</0> (OSS product analytics) to make DeepTrack events/metrics available in your PostHog dashboards. Upon activation, all historical data from your project will be synced. After the initial sync, new data is automatically synced every hour to keep your PostHog dashboards up to date."
           components={[
             <Link key="0" href="https://posthog.com" className="underline" />,
           ]}

@@ -8,15 +8,15 @@ import { i18nKey } from "@/src/features/i18n/i18nKey";
  * the worker seed into the browser. The client test checks every seed entry.
  */
 const MANAGED_DASHBOARD_TEXT = new Set([
-  i18nKey("Litefuse Latency Dashboard"),
+  i18nKey("DeepTrack Latency Dashboard"),
   i18nKey(
     "Monitor latency metrics across traces and generations for performance optimization.",
   ),
-  i18nKey("Litefuse Usage Management"),
+  i18nKey("DeepTrack Usage Management"),
   i18nKey(
     "Track usage metrics across traces, observations, and scores to manage resource allocation.",
   ),
-  i18nKey("Litefuse Cost Dashboard"),
+  i18nKey("DeepTrack Cost Dashboard"),
   i18nKey("Review your LLM costs."),
   i18nKey("OpenClaw - Cost & Efficiency"),
   i18nKey(
@@ -172,13 +172,25 @@ const MANAGED_DASHBOARD_TEXT = new Set([
   i18nKey("Communication exfiltration count trend over time by trace"),
 ]);
 
+/**
+ * Seeded dashboard names that carry the upstream product name. The database
+ * values stay as seeded; the UI shows the display key instead.
+ */
+const MANAGED_DASHBOARD_DISPLAY_NAMES = new Map([
+  ["Litefuse Cost Dashboard", i18nKey("DeepTrack Cost Dashboard")],
+  ["Litefuse Latency Dashboard", i18nKey("DeepTrack Latency Dashboard")],
+  ["Litefuse Usage Management", i18nKey("DeepTrack Usage Management")],
+]);
+
 /** Translate only known managed content; project-owned text is user data. */
 export function translateManagedDashboardText(
   text: string,
   owner: "PROJECT" | "LANGFUSE",
   t: TFunction,
 ): string {
-  return owner === "LANGFUSE" && MANAGED_DASHBOARD_TEXT.has(text)
-    ? t(text)
-    : text;
+  if (owner !== "LANGFUSE") {
+    return text;
+  }
+  const key = MANAGED_DASHBOARD_DISPLAY_NAMES.get(text) ?? text;
+  return MANAGED_DASHBOARD_TEXT.has(key) ? t(key) : text;
 }

@@ -27,7 +27,7 @@ import { useLazyEvaluatorExecutionCounts } from "@/src/features/evals/hooks/useL
 import { useTranslation } from "react-i18next";
 
 /** Product name, never translated. */
-const LITEFUSE_MAINTAINER = "Litefuse";
+const DEEPTRACK_MAINTAINER = "DeepTrack";
 export const PeekViewEvaluatorConfigDetail = ({
   projectId,
 }: {
@@ -132,7 +132,7 @@ export const PeekViewEvaluatorConfigDetail = ({
               )}
             </TooltipTrigger>
             <TooltipContent>
-              {evalConfig.evalTemplate.partner ?? LITEFUSE_MAINTAINER}
+              {evalConfig.evalTemplate.partner ?? DEEPTRACK_MAINTAINER}
             </TooltipContent>
           </Tooltip>
         )}

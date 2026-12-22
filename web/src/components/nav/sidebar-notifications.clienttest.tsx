@@ -11,7 +11,7 @@ describe.skip("SidebarNotifications", () => {
   it("renders the GitHub stars badge with social style query params", () => {
     render(<SidebarNotifications />);
 
-    const badge = screen.getByAltText("Litefuse GitHub stars");
+    const badge = screen.getByAltText("DeepTrack GitHub stars");
     const src = badge.getAttribute("src");
 
     expect(src).toContain("style=social");

@@ -89,7 +89,7 @@ export default function UsersPage() {
           description: (
             <>
               <Trans
-                i18nKey="Attribute data in Litefuse to a user by adding a userId to your traces. See <0>docs</0> to learn more."
+                i18nKey="Attribute data in DeepTrack to a user by adding a userId to your traces. See <0>docs</0> to learn more."
                 components={[
                   <a
                     key="0"
@@ -292,7 +292,7 @@ const UsersTable = ({ isBetaEnabled }: { isBetaEnabled: boolean }) => {
       header: t("User ID"),
       headerTooltip: {
         description: t(
-          "The unique identifier for the user that was logged in Litefuse. See docs for more details on how to set this up.",
+          "The unique identifier for the user that was logged in DeepTrack. See docs for more details on how to set this up.",
         ),
         href: "https://litefuse.ai/docs/observability/features/users",
       },

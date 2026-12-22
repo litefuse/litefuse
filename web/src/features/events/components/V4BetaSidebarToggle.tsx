@@ -13,7 +13,7 @@ import { ZapIcon } from "lucide-react";
 
 import { useTranslation } from "react-i18next";
 const PREVIEW_FAST_DESCRIPTION =
-  "Get a more performant Litefuse experience. Upgrade SDKs to the latest major for real-time data. This is a personal setting.";
+  "Get a more performant DeepTrack experience. Upgrade SDKs to the latest major for real-time data. This is a personal setting.";
 const PREVIEW_FAST_DESCRIPTION_ID = "preview-fast-toggle-description";
 
 export function V4BetaSidebarToggle() {

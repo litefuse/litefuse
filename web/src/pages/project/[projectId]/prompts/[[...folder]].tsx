@@ -87,7 +87,7 @@ export default function PromptsWithFolder() {
         title: t("Prompts"),
         help: {
           description: t(
-            "Manage and version your prompts in Litefuse. Edit and update them via the UI and SDK. Retrieve the production version via the SDKs. Learn more in the docs.",
+            "Manage and version your prompts in DeepTrack. Edit and update them via the UI and SDK. Retrieve the production version via the SDKs. Learn more in the docs.",
           ),
           href: "https://litefuse.ai/docs/prompt-management/get-started",
         },

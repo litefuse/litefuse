@@ -33,7 +33,7 @@ export function ScoresOnboarding() {
     {
       title: t("Use custom metrics"),
       description: t(
-        "Litefuse's scores are flexible and can be used to track any metric that's associated with an LLM application",
+        "DeepTrack's scores are flexible and can be used to track any metric that's associated with an LLM application",
       ),
       icon: <Code className="h-4 w-4" />,
     },

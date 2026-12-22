@@ -983,7 +983,9 @@ export default function ObservationsEventsTable({
       id: "promptName",
       header: getEventsColumnName("promptName"),
       headerTooltip: {
-        description: t("Link to prompt version in Litefuse prompt management."),
+        description: t(
+          "Link to prompt version in DeepTrack prompt management.",
+        ),
         href: "https://litefuse.ai/docs/prompt-management/get-started",
       },
       size: 200,

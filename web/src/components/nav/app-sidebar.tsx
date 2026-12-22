@@ -112,11 +112,11 @@ const DemoBadge = () => {
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              tooltip={t("Your Litefuse Organizations")}
+              tooltip={t("Your DeepTrack Organizations")}
             >
               <Link href="/">
                 <Grid2X2 className="h-4 w-4" />
-                <span>{t("Your Litefuse Orgs")}</span>
+                <span>{t("Your DeepTrack Orgs")}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

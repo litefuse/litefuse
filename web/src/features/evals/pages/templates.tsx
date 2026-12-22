@@ -37,7 +37,7 @@ export default function TemplatesPage() {
       headerProps={{
         title: t("LLM-as-a-Judge Evaluators"),
         help: {
-          description: t("View all Litefuse managed and custom evaluators."),
+          description: t("View all DeepTrack managed and custom evaluators."),
           href: "https://litefuse.ai/docs/evaluation/evaluation-methods/llm-as-a-judge",
         },
         tabsProps: {

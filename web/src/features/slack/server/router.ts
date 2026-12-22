@@ -233,7 +233,7 @@ export const slackRouter = createTRPCRouter({
             type: "header",
             text: {
               type: "plain_text",
-              text: "🎉 Test Message from Litefuse",
+              text: "🎉 Test Message from DeepTrack",
               emoji: true,
             },
           },
@@ -241,7 +241,7 @@ export const slackRouter = createTRPCRouter({
             type: "section",
             text: {
               type: "mrkdwn",
-              text: "Hello from Litefuse! This is a test message to verify your Slack integration is working properly.",
+              text: "Hello from DeepTrack! This is a test message to verify your Slack integration is working properly.",
             },
           },
           {
@@ -272,7 +272,7 @@ export const slackRouter = createTRPCRouter({
                 type: "button",
                 text: {
                   type: "plain_text",
-                  text: "Open Litefuse",
+                  text: "Open DeepTrack",
                   emoji: true,
                 },
                 url: `${env.NEXTAUTH_URL}/project/${input.projectId}`,
@@ -286,7 +286,7 @@ export const slackRouter = createTRPCRouter({
           client,
           channelId: input.channelId,
           blocks: testBlocks,
-          text: "Test message from Litefuse",
+          text: "Test message from DeepTrack",
         });
 
         await auditLog({

@@ -296,7 +296,7 @@ export const TemplateSelector = ({
 
                 {filteredTemplates.langfuse.length > 0 && (
                   <InputCommandGroup
-                    heading={t("Litefuse managed evaluators")}
+                    heading={t("DeepTrack managed evaluators")}
                     className="max-h-full min-h-0"
                   >
                     {filteredTemplates.langfuse.map(([name, templateData]) => {

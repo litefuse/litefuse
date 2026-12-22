@@ -85,11 +85,11 @@ const DemoOrganizationTile = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("Try Litefuse Demo")}</CardTitle>
+        <CardTitle>{t("Try DeepTrack Demo")}</CardTitle>
       </CardHeader>
       <CardContent>
         {t(
-          "We have built a Q&A chatbot that answers questions based on the Litefuse Docs. Interact with it to see traces in Litefuse.",
+          "We have built a Q&A chatbot that answers questions based on the DeepTrack Docs. Interact with it to see traces in DeepTrack.",
         )}
       </CardContent>
       <CardFooter>
@@ -348,7 +348,7 @@ const Onboarding = () => {
                 "Create an organization to get started. Alternatively, ask your organization admin to invite you.",
               )
             : t(
-                "You need to get invited to an organization to get started with Litefuse.",
+                "You need to get invited to an organization to get started with DeepTrack.",
               )}
         </CardDescription>
       </CardContent>

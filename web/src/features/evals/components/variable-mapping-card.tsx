@@ -248,7 +248,7 @@ export const VariableMappingCard = ({
                                 <VariableMappingDescription
                                   title={t("Object")}
                                   description={t(
-                                    "Litefuse object to retrieve the data from.",
+                                    "DeepTrack object to retrieve the data from.",
                                   )}
                                   href={
                                     "https://litefuse.ai/docs/evaluation/evaluation-methods/llm-as-a-judge"
@@ -313,7 +313,7 @@ export const VariableMappingCard = ({
                                     <VariableMappingDescription
                                       title={t("Object Name")}
                                       description={t(
-                                        "Name of the Litefuse object to retrieve the data from.",
+                                        "Name of the DeepTrack object to retrieve the data from.",
                                       )}
                                       href={
                                         "https://litefuse.ai/docs/evaluation/evaluation-methods/llm-as-a-judge"
@@ -364,7 +364,7 @@ export const VariableMappingCard = ({
                                                 field.onChange(e.target.value)
                                               }
                                               placeholder={t(
-                                                "Enter Litefuse object name",
+                                                "Enter DeepTrack object name",
                                               )}
                                               disabled={disabled}
                                             />
@@ -415,7 +415,7 @@ export const VariableMappingCard = ({
                                 <VariableMappingDescription
                                   title={t("Object Field")}
                                   description={t(
-                                    "Field on the Litefuse object to insert into the template.",
+                                    "Field on the DeepTrack object to insert into the template.",
                                   )}
                                   href={
                                     "https://litefuse.ai/docs/evaluation/evaluation-methods/llm-as-a-judge"

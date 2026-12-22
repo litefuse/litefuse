@@ -73,7 +73,7 @@ export function userSchemaDeclaration() {
         type: "string",
         multiValued: false,
         description:
-          "Identifier of the user in the provisioning client. Litefuse returns its own user id here, so clients can keep their link and address the user by id.",
+          "Identifier of the user in the provisioning client. DeepTrack returns its own user id here, so clients can keep their link and address the user by id.",
         required: false,
         caseExact: true,
         mutability: "readWrite",
@@ -85,7 +85,7 @@ export function userSchemaDeclaration() {
         type: "string",
         multiValued: false,
         description:
-          "Unique identifier for the User, and the source of the email address in Litefuse",
+          "Unique identifier for the User, and the source of the email address in DeepTrack",
         required: true,
         caseExact: false,
         mutability: "readWrite",

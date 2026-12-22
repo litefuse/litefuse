@@ -539,7 +539,7 @@ export function CreateLLMApiKeyForm({
                 <FormLabel>{t("Provider name")}</FormLabel>
                 <FormDescription>
                   {t(
-                    "Key to identify the connection within Litefuse. Cannot contain colons.",
+                    "Key to identify the connection within DeepTrack. Cannot contain colons.",
                   )}
                 </FormDescription>
                 <FormControl>
@@ -656,7 +656,7 @@ export function CreateLLMApiKeyForm({
                         <FormLabel>{t("Enable default models")}</FormLabel>
                         <FormDescription>
                           {t(
-                            "Default models for the selected adapter will be available in Litefuse features.",
+                            "Default models for the selected adapter will be available in DeepTrack features.",
                           )}
                         </FormDescription>
                       </span>

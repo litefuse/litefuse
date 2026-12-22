@@ -35,7 +35,7 @@ export default function Datasets() {
           title: t("Datasets"),
           help: {
             description: t(
-              "Datasets in Litefuse are a collection of inputs (and expected outputs) of an LLM application. They are used to benchmark new releases before deployment to production. See docs to learn more.",
+              "Datasets in DeepTrack are a collection of inputs (and expected outputs) of an LLM application. They are used to benchmark new releases before deployment to production. See docs to learn more.",
             ),
             href: "https://litefuse.ai/docs/evaluation/dataset-runs/datasets",
           },
@@ -53,7 +53,7 @@ export default function Datasets() {
         title: t("Datasets"),
         help: {
           description: t(
-            "Datasets in Litefuse are a collection of inputs (and expected outputs) of an LLM application. They are used to benchmark new releases before deployment to production. See docs to learn more.",
+            "Datasets in DeepTrack are a collection of inputs (and expected outputs) of an LLM application. They are used to benchmark new releases before deployment to production. See docs to learn more.",
           ),
           href: "https://litefuse.ai/docs/evaluation/dataset-runs/datasets",
         },

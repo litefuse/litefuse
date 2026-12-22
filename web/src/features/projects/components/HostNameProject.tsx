@@ -14,7 +14,7 @@ export function HostNameProject() {
       <Card className="mb-4 p-3">
         <div className="">
           <div className="mb-2 text-sm">
-            {t("When connecting to Litefuse, use this hostname / baseurl.")}
+            {t("When connecting to DeepTrack, use this hostname / baseurl.")}
           </div>
           <CodeView
             content={`${uiCustomization?.hostname ?? window.origin}${env.NEXT_PUBLIC_BASE_PATH ?? ""}`}

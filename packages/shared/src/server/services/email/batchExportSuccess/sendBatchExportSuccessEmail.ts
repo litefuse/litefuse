@@ -42,7 +42,7 @@ export const sendBatchExportSuccessEmail = async ({
       to: receiverEmail,
       from: {
         address: env.EMAIL_FROM_ADDRESS,
-        name: "Litefuse",
+        name: "DeepTrack",
       },
       subject: "Your data export is ready",
       html: htmlTemplate,

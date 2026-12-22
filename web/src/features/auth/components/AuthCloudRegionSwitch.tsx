@@ -178,7 +178,7 @@ const DataRegionInfo = () => {
         </DialogHeader>
         <DialogBody>
           <DialogDescription className="flex flex-col gap-2">
-            <p>{t("Litefuse Cloud is available in three data regions:")}</p>
+            <p>{t("DeepTrack Cloud is available in three data regions:")}</p>
             <ul className="list-disc pl-5">
               <li>{t("US: Oregon (AWS us-west-2)")}</li>
               <li>{t("EU: Ireland (AWS eu-west-1)")}</li>

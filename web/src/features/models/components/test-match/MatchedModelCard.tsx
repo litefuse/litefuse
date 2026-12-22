@@ -38,7 +38,7 @@ export function MatchedModelCard({ model }: MatchedModelCardProps) {
           </span>
           {isLangfuseModel && (
             <Badge variant="secondary" className="text-xs">
-              {t("Litefuse")}
+              {t("DeepTrack")}
             </Badge>
           )}
         </div>

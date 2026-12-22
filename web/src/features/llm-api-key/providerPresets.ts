@@ -59,7 +59,7 @@ export const llmProviderPresets: LlmProviderPreset[] = [
     customModels: [],
     docsUrl: "https://platform.openai.com/docs/api-reference",
     apiKeyUrl: "https://platform.openai.com/api-keys",
-    note: "Uses Litefuse's built-in OpenAI model list (GPT-5.x, GPT-4.1, o-series).",
+    note: "Uses DeepTrack's built-in OpenAI model list (GPT-5.x, GPT-4.1, o-series).",
   },
   {
     id: "anthropic",
@@ -72,7 +72,7 @@ export const llmProviderPresets: LlmProviderPreset[] = [
     customModels: [],
     docsUrl: "https://platform.claude.com/docs/en/api/overview",
     apiKeyUrl: "https://platform.claude.com/settings/keys",
-    note: "Uses Litefuse's built-in Claude list, incl. Claude Opus 5 / Opus 4.6.",
+    note: "Uses DeepTrack's built-in Claude list, incl. Claude Opus 5 / Opus 4.6.",
   },
   {
     id: "google-ai-studio",
@@ -85,7 +85,7 @@ export const llmProviderPresets: LlmProviderPreset[] = [
     customModels: [],
     docsUrl: "https://ai.google.dev/gemini-api/docs",
     apiKeyUrl: "https://aistudio.google.com/app/apikey",
-    note: "Uses Litefuse's built-in Gemini model list.",
+    note: "Uses DeepTrack's built-in Gemini model list.",
   },
   {
     id: "xai-grok",
@@ -310,7 +310,7 @@ export const llmProviderPresets: LlmProviderPreset[] = [
       "https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope",
     apiKeyUrl:
       "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key",
-    note: "Litefuse disables DashScope thinking mode by default (enable_thinking=false).",
+    note: "DeepTrack disables DashScope thinking mode by default (enable_thinking=false).",
   },
   {
     id: "qwen-dashscope-anthropic",

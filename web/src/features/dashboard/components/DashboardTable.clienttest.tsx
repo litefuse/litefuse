@@ -4,12 +4,14 @@ import { I18nextProvider } from "react-i18next";
 import { createI18nInstance } from "@/src/features/i18n/instance";
 import { DashboardTable } from "./DashboardTable";
 
+// The seeded database name is unchanged; the managed row shows the display name.
 const mockManagedDashboard = {
   id: "managed-dashboard",
   name: "Litefuse Cost Dashboard",
   description: "Review your LLM costs.",
   owner: "LANGFUSE",
 };
+const MANAGED_DASHBOARD_DISPLAY_NAME = "DeepTrack Cost Dashboard";
 const mockProjectDashboard = {
   ...mockManagedDashboard,
   id: "project-dashboard",
@@ -106,7 +108,7 @@ describe("managed dashboards in the dashboard list", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: "Litefuse 成本仪表盘" }),
+      screen.getByRole("link", { name: "DeepTrack 成本仪表盘" }),
     ).toBeTruthy();
     expect(screen.getByText("查看 LLM 成本。")).toBeTruthy();
     expect(
@@ -118,8 +120,9 @@ describe("managed dashboards in the dashboard list", () => {
       await i18n.changeLanguage("en");
     });
 
-    expect(screen.queryByText("Litefuse 成本仪表盘")).toBeNull();
-    expect(screen.getAllByText(mockManagedDashboard.name)).toHaveLength(2);
+    expect(screen.queryByText("DeepTrack 成本仪表盘")).toBeNull();
+    expect(screen.getAllByText(MANAGED_DASHBOARD_DISPLAY_NAME)).toHaveLength(1);
+    expect(screen.getAllByText(mockManagedDashboard.name)).toHaveLength(1);
     expect(screen.getAllByText(mockManagedDashboard.description)).toHaveLength(
       2,
     );

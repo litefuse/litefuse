@@ -84,7 +84,7 @@ const CreateChatPromptInputSchema = z.object({
 export const [createChatPromptTool, handleCreateChatPrompt] = defineTool({
   name: "createChatPrompt",
   description: [
-    "Create a new chat prompt version in Litefuse. Chat prompts are arrays of messages with roles and content.",
+    "Create a new chat prompt version in DeepTrack. Chat prompts are arrays of messages with roles and content.",
     "",
     "Important:",
     "- Prompts are immutable - cannot modify existing versions",

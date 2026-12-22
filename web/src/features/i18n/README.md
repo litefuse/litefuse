@@ -180,6 +180,10 @@ remain user content, even when they match a built-in name. Managed widgets
 used in project-owned dashboards still translate according to the widget owner.
 The widget list and picker contain project-owned widgets and keep their text
 unchanged.
+Seeded dashboards whose name carries the upstream product name (the Litefuse
+cost, latency and usage dashboards) keep that name in the database and are
+shown under their DeepTrack display key; `MANAGED_DASHBOARD_DISPLAY_NAMES` in
+`managed-dashboard-text.ts` maps one to the other.
 The standard chart loading, slow-query and query-failure hints are UI copy and
 also translate. Custom hints and raw server error messages stay unchanged.
 
@@ -194,3 +198,17 @@ also English; the app ships no `pages/404.tsx`.
 
 After every upstream merge: `pnpm i18n:extract`, translate the new keys against
 the glossary, then `pnpm i18n:check` and `pnpm i18n:gate`.
+
+## Product name on this branch
+
+The DeepTrack customer deployment is built from this branch. Text a user reads
+(UI copy, page titles, emails, Slack messages, MCP tool descriptions) names the
+product DeepTrack, never Litefuse. Identifiers stay as they are: env vars,
+package names, URLs, email addresses, cookie names and the data values code
+compares against.
+
+An upstream merge adds English keys that say Litefuse. Rename them in the
+locale files, at their call sites and in any hard-coded copy before the merge
+lands. From `web/`, `rg -n 'Litefuse' src
+../packages/shared/src/server/services/email` lists what is left, and
+`pnpm i18n:check` confirms the keys and call sites agree.

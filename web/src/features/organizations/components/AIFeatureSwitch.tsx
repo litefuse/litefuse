@@ -95,7 +95,7 @@ export default function AIFeatureSwitch() {
             </h4>
             <p className="text-sm">
               <Trans
-                i18nKey="This setting applies to all users and projects. Any data <0>can</0> be sent to AWS Bedrock within the Litefuse data region. Traces are sent to Litefuse Cloud in your data region. Your data will not be used for training models. Applicable HIPAA, SOC2, GDPR, and ISO 27001 compliance remains intact."
+                i18nKey="This setting applies to all users and projects. Any data <0>can</0> be sent to AWS Bedrock within the DeepTrack data region. Traces are sent to DeepTrack Cloud in your data region. Your data will not be used for training models. Applicable HIPAA, SOC2, GDPR, and ISO 27001 compliance remains intact."
                 components={[<i key="0" />]}
               />{" "}
               <a

@@ -43,7 +43,7 @@ export function PromptsOnboarding({ projectId }: { projectId: string }) {
     <SplashScreen
       title={t("Get Started with Prompt Management")}
       description={t(
-        "Litefuse Prompt Management helps you centrally manage, version control, and collaboratively iterate on your prompts. Start using prompt management to improve your LLM application's performance and maintainability.",
+        "DeepTrack Prompt Management helps you centrally manage, version control, and collaboratively iterate on your prompts. Start using prompt management to improve your LLM application's performance and maintainability.",
       )}
       valuePropositions={valuePropositions}
       primaryAction={{

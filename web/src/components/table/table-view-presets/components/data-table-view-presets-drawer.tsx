@@ -368,7 +368,7 @@ export function TableViewPresetsDrawer({
     } else {
       showErrorToast(
         t("Failed to generate permalink"),
-        t("Please reach out to Litefuse support and report this issue."),
+        t("Please reach out to DeepTrack support and report this issue."),
         "WARNING",
       );
     }

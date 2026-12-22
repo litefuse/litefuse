@@ -180,7 +180,7 @@ export const RemoteExperimentUpsertForm = ({
             )}
           </strong>
           {t(
-            ". Configure a webhook URL to trigger remote custom dataset runs from UI. We will send dataset info (name, id) and config to your service, which can run against the dataset and post results to Litefuse.",
+            ". Configure a webhook URL to trigger remote custom dataset runs from UI. We will send dataset info (name, id) and config to your service, which can run against the dataset and post results to DeepTrack.",
           )}
         </DialogDescription>
       </DialogHeader>

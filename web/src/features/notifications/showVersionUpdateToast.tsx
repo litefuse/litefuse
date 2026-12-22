@@ -14,7 +14,7 @@ const VersionUpdateNotification = () => {
         <div className="flex items-center gap-2">
           <div className="text-foreground/70 m-0 text-sm leading-tight font-medium">
             {t(
-              "We have released a new version of Litefuse. Please refresh your browser to get the latest update.",
+              "We have released a new version of DeepTrack. Please refresh your browser to get the latest update.",
             )}
           </div>
         </div>
