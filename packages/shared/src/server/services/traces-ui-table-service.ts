@@ -15,7 +15,7 @@ import {
   convertDateToAnalyticsDateTime,
   dq,
 } from "../repositories/analyticsDateTime";
-import { queryDoris } from "../repositories/doris";
+import { DORIS_ID_LOOKUP_MAX_KEYS, queryDoris } from "../repositories/doris";
 import { parseDorisUTCDateTimeFormat } from "../repositories/doris";
 import {
   createDorisFilterFromFilterState,
@@ -635,9 +635,8 @@ const runScalarRowsFastPath = async (params: {
     queryParams.offset = (limit ?? 0) * (page ?? 0);
   }
 
-  // Flat scan: one row per trace already, so the sort leads with the day-
-  // truncated timestamp (partition-ordered) then the precise timestamp — the
-  // same ordering shape as the agg paths' DATE(MIN(start_time)), MIN(start_time).
+  // Flat scan: one row per trace already. Sort by start_time itself, because a
+  // leading DATE(start_time) ties for a whole day and disables TopN pruning.
   const query = `
     SELECT
       id,
@@ -654,7 +653,7 @@ const runScalarRowsFastPath = async (params: {
       ${dq("public")}
     FROM ${tableFor(projectId, "traces_scalar")}
     WHERE ${whereParts.join(" AND ")}
-    ORDER BY DATE(start_time) ${order}, start_time ${order}, created_at DESC
+    ORDER BY start_time ${order}, created_at DESC
     ${pagination}
   `;
 
@@ -709,7 +708,7 @@ const runScalarIdentifiersFastPath = async (params: {
       start_time AS ${dq("timestamp")}
     FROM ${tableFor(projectId, "traces_scalar")}
     WHERE ${whereParts.join(" AND ")}
-    ORDER BY DATE(start_time) ${order}, start_time ${order}, created_at DESC
+    ORDER BY start_time ${order}, created_at DESC
     ${pagination}
   `;
 
@@ -973,7 +972,7 @@ const buildMetricListQuery = (params: {
   const dir = orderBy?.order === "ASC" ? "ASC" : "DESC";
   const orderSql = metricOrder
     ? `ORDER BY ${metricOrder} ${dir}, s.start_time DESC`
-    : `ORDER BY DATE(s.start_time) ${dir}, s.start_time ${dir}, s.created_at DESC`;
+    : `ORDER BY s.start_time ${dir}, s.created_at DESC`;
 
   return {
     query: `
@@ -1085,7 +1084,8 @@ const runMetricListCountFastPath = async (params: {
 // staleness compensation. The query below aggregates spans in the sync
 // MV's exact expression shape so Doris transparently rewrites it onto the
 // rollup (then only rolls the per-day rows up to one row per trace —
-// SUM-of-SUM / MIN-of-MIN / MAX-of-MAX, a handful of rows per trace).
+// SUM-of-SUM / MIN-of-MIN / MAX-of-MAX, a handful of rows per trace). Lists of
+// up to DORIS_ID_LOOKUP_MAX_KEYS ids turn that rewrite off, see below.
 //
 // Eligibility: an explicit trace-id list must be present. traces.metrics (the
 // only caller) always sends the page's ids, which traces.all ALREADY produced
@@ -1158,12 +1158,19 @@ const runAggMetricsFastPath = async (params: {
   }
 
   const idFilter = filter.find(isInShapedIdFilter);
+  let hint = "";
   if (idFilter) {
-    queryParams.traceIds =
+    const traceIds =
       idFilter.type === "stringOptions"
         ? (idFilter.value as string[])
         : [idFilter.value as string];
+    queryParams.traceIds = traceIds;
     whereParts.push("trace_id IN ({traceIds: Array(String)})");
+    // The base table is sorted by trace_id, so it answers an id list with key
+    // lookups. The rollup is sorted by project_id first and is scanned in full.
+    if (traceIds.length <= DORIS_ID_LOOKUP_MAX_KEYS) {
+      hint = `/*+ SET_VAR(enable_materialized_view_rewrite=false, max_scan_key_num=${DORIS_ID_LOOKUP_MAX_KEYS}) */`;
+    }
   }
 
   const order = orderByDesc ? "DESC" : "ASC";
@@ -1178,11 +1185,11 @@ const runAggMetricsFastPath = async (params: {
 
   // Latency/level formulas mirror OUTER_LATENCY/OUTER_LEVEL in the sync-MV
   // expression shape (identical NULL behavior: an all-open trace yields NULL
-  // latency). Every aggregate matches migration 0040 verbatim so the scan
-  // transparently rewrites onto the trace_metrics_agg rollup. The rollup counts
+  // latency). Every aggregate matches migration 0040 verbatim so that, without
+  // the hint, the scan rewrites onto the trace_metrics_agg rollup. The rollup counts
   // non-root spans; + 1 adds the trace's root span, which is an observation too.
   const query = `
-    SELECT
+    SELECT ${hint}
       trace_id AS id,
       project_id,
       MIN(start_time) AS ${dq("timestamp")},
