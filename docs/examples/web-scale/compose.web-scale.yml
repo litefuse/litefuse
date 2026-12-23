@@ -1,0 +1,38 @@
+# Overlay for docker-compose.external.yml. See docs/web-scaling.zh-CN.md.
+services:
+  litefuse-web:
+    scale: ${WEB_REPLICAS:-2}
+    ports: !reset []
+    environment:
+      LITEFUSE_AUTO_POSTGRES_MIGRATION_DISABLED: "true"
+      LITEFUSE_AUTO_DORIS_MIGRATION_DISABLED: "true"
+    stop_grace_period: 130s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "--spider",
+          "http://127.0.0.1:3000/api/public/ready",
+        ]
+
+  web-proxy:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    restart: unless-stopped
+    depends_on:
+      litefuse-web:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND_IP:-0.0.0.0}:${WEB_HOST_PORT:-3000}:80"
+    environment:
+      WEB_PUBLIC_SCHEME: ${WEB_PUBLIC_SCHEME:-http}
+      NGINX_ENVSUBST_FILTER: "^WEB_PUBLIC_SCHEME$"
+    volumes:
+      - type: bind
+        source: ./docs/examples/web-scale/default.conf.template
+        target: /etc/nginx/templates/default.conf.template
+        read_only: true
+        bind:
+          create_host_path: false
+    stop_grace_period: 130s
