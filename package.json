@@ -33,6 +33,7 @@
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,css}\" --experimental-cli",
     "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,css}\" --experimental-cli",
     "test": "turbo run test",
+    "loadtest": "node --env-file-if-exists=scripts/loadtest/.env scripts/loadtest/suite.mjs",
     "release": "dotenv -e ../.env -- release-it",
     "prepare": "husky"
   },

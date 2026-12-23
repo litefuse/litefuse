@@ -19,7 +19,8 @@ export function superjson(value) {
       meta[path.join(".")] = ["undefined"];
       return null;
     }
-    if (Array.isArray(v)) return v.map((x, i) => walk(x, path.concat(String(i))));
+    if (Array.isArray(v))
+      return v.map((x, i) => walk(x, path.concat(String(i))));
     if (v !== null && typeof v === "object") {
       const o = {};
       for (const k of Object.keys(v)) o[k] = walk(v[k], path.concat(k));
@@ -45,17 +46,27 @@ export function makeTrends(pages) {
   for (const p of pages) {
     for (const proc of p.procs) {
       const key = `${p.name}.${proc}`;
-      trends[key] = new Trend("lat_" + key.replace(/[^A-Za-z0-9_]/g, "_"), true);
+      trends[key] = new Trend(
+        "lat_" + key.replace(/[^A-Za-z0-9_]/g, "_"),
+        true,
+      );
     }
   }
   return trends;
+}
+
+function sessionHeaders(cookie) {
+  return {
+    Cookie:
+      __ENV.LOADTEST_SESSION_COOKIE || `next-auth.session-token=${cookie}`,
+  };
 }
 
 // Fire every query for a page concurrently (like a real page load) and record
 // each response against its `<page>.<proc>` Trend.
 export function runBatch(pageName, queries, cookie, trends) {
   if (!queries.length) return [];
-  const headers = { Cookie: `next-auth.session-token=${cookie}` };
+  const headers = sessionHeaders(cookie);
   const batch = queries.map((q) => ({
     method: "GET",
     url: trpcUrl(q.proc, q.input),
@@ -70,7 +81,9 @@ export function runBatch(pageName, queries, cookie, trends) {
       [`${pageName}/${q.proc} 200`]: (r) => r.status === 200,
     });
     if (!ok && __ENV.DEBUG) {
-      console.error(`${q.proc} -> ${res.status}: ${String(res.body).slice(0, 200)}`);
+      console.error(
+        `${q.proc} -> ${res.status}: ${String(res.body).slice(0, 200)}`,
+      );
     }
   });
   return responses;
@@ -80,7 +93,7 @@ export function runBatch(pageName, queries, cookie, trends) {
 // payload, or null on error.
 export function trpcGet(proc, input, cookie) {
   const res = http.get(trpcUrl(proc, input), {
-    headers: { Cookie: `next-auth.session-token=${cookie}` },
+    headers: sessionHeaders(cookie),
   });
   try {
     return res.json("result.data.json");
