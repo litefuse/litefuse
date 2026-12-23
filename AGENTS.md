@@ -150,3 +150,7 @@ Minimum verification matrix:
 ## Cursor Rules
 
 - Additional folder-specific rules live in `.cursor/rules/`.
+
+## Benchmark monitoring
+
+For isolated benchmark deployments, add docker-compose.metrics.yml to the external or nginx stack. Upgrade both services together. Keep host mappings on loopback and LITEFUSE_METRICS_TOKEN out of version control.

@@ -1,3 +1,8 @@
+import {
+  ingestionScope,
+  recordReception,
+  timedStage,
+} from "../instrumentation/benchmark";
 import { randomUUID } from "crypto";
 
 import {
@@ -188,14 +193,33 @@ export class OtelIngestionProcessor {
    * pointer, in both modes.
    */
   async publishToOtelIngestionQueue(resourceSpans: ResourceSpan[]) {
+    const scope = ingestionScope(this.projectId);
+    const start = performance.now();
+    let ok = false;
+    try {
+      const count = await timedStage("ingestion", () =>
+        this.registerBatch(resourceSpans),
+      );
+      ok = true;
+      recordReception(scope, count, performance.now() - start, true);
+    } finally {
+      if (!ok) recordReception(scope, 0, performance.now() - start, false);
+    }
+  }
+  private async registerBatch(resourceSpans: ResourceSpan[]) {
+    const count = this.getTotalSpanCount(resourceSpans);
     const fileKey = `${env.LITEFUSE_S3_EVENT_UPLOAD_PREFIX}otel/${this.projectId}/${this.getCurrentTimePath()}/${randomUUID()}.json`;
 
     // Serialize exactly once: the same string is uploaded AND (grouping mode)
     // byte-measured for the registration entry.
-    const body = JSON.stringify(resourceSpans);
-    await getS3EventStorageClient(
-      env.LITEFUSE_S3_EVENT_UPLOAD_BUCKET!,
-    ).uploadJsonString(fileKey, body);
+    const body = await timedStage("serialize", async () =>
+      JSON.stringify(resourceSpans),
+    );
+    await timedStage("s3_put", () =>
+      getS3EventStorageClient(
+        env.LITEFUSE_S3_EVENT_UPLOAD_BUCKET!,
+      ).uploadJsonString(fileKey, body),
+    );
 
     if (!isSplitCacheReady()) {
       throw new Error(
@@ -211,28 +235,31 @@ export class OtelIngestionProcessor {
     if (!groupingRedis) {
       throw new Error("Redis not available — cannot register otel file");
     }
-    await addLaneToIndex(groupingRedis, lane);
-    await registerOtelFile({
-      redis: groupingRedis,
-      groupingKey: lane,
-      ttlMs: env.LITEFUSE_OTEL_REGISTERED_TTL_MS,
-      entry: {
-        v: 1,
-        fileKey,
-        size: Buffer.byteLength(body, "utf8"),
-        spanCount: this.getTotalSpanCount(resourceSpans),
-        ts: Date.now(),
-        projectId: this.projectId,
-        publicKey: this.publicKey,
-        orgId: this.orgId,
-        sdkName: this.sdkName,
-        sdkVersion: this.sdkVersion,
-        ingestionVersion: this.ingestionVersion,
-        propagatedHeaders: this.propagatedHeaders,
-      },
+    await timedStage("redis_register", async () => {
+      await addLaneToIndex(groupingRedis, lane);
+      await registerOtelFile({
+        redis: groupingRedis,
+        groupingKey: lane,
+        ttlMs: env.LITEFUSE_OTEL_REGISTERED_TTL_MS,
+        entry: {
+          v: 1,
+          fileKey,
+          size: Buffer.byteLength(body, "utf8"),
+          spanCount: count,
+          ts: Date.now(),
+          projectId: this.projectId,
+          publicKey: this.publicKey,
+          orgId: this.orgId,
+          sdkName: this.sdkName,
+          sdkVersion: this.sdkVersion,
+          ingestionVersion: this.ingestionVersion,
+          propagatedHeaders: this.propagatedHeaders,
+        },
+      });
     });
     // true (newly registered) and false (already registered inside the TTL
     // window) are BOTH success for the caller — that's the idempotency.
+    return count;
   }
 
   /**

@@ -1,6 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": [".env"],
+  "globalPassThroughEnv": ["LITEFUSE_METRICS_*"],
   "envMode": "loose",
   "tasks": {
     "build": {

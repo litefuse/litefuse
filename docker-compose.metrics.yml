@@ -1,0 +1,18 @@
+# Overlay for an isolated test deployment. Map one distinct host port per replica.
+x-metrics: &metrics
+  LITEFUSE_METRICS_ENABLED: "true"
+  LITEFUSE_METRICS_HOST: "0.0.0.0"
+  LITEFUSE_METRICS_TOKEN: ${LITEFUSE_METRICS_TOKEN:?set the private metrics token}
+services:
+  litefuse-web:
+    environment:
+      <<: *metrics
+      LITEFUSE_METRICS_PORT: "9464"
+    ports:
+      - "127.0.0.1:${WEB_METRICS_PORT:-9464}:9464"
+  litefuse-worker:
+    environment:
+      <<: *metrics
+      LITEFUSE_METRICS_PORT: "9465"
+    ports:
+      - "127.0.0.1:${WORKER_METRICS_PORT:-9465}:9465"

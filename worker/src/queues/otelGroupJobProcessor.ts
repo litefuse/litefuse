@@ -2,6 +2,8 @@ import { ZodError } from "zod/v4";
 import pLimit from "p-limit";
 
 import {
+  timedStage,
+  loadKind,
   dorisClient,
   spansLabelForGroup,
   labelForGroupTable,
@@ -325,7 +327,9 @@ export const processOtelGroupJob = async (
         let raw: string;
         try {
           const tDl = Date.now();
-          raw = await deps.downloadFile(entry.fileKey);
+          raw = await timedStage("s3_get", () =>
+            deps.downloadFile(entry.fileKey),
+          );
           downloadMsTotal += Date.now() - tDl;
         } catch (e) {
           // S3 errors are transient by presumption — fail the job.
@@ -335,7 +339,9 @@ export const processOtelGroupJob = async (
         }
         try {
           const tXform = Date.now();
-          const t = await deps.transformFile(entry, raw);
+          const t = await timedStage("transform", () =>
+            deps.transformFile(entry, raw),
+          );
           transformCpuMsTotal += Date.now() - tXform;
           transformed.push({ entry, ...t });
         } catch (e) {
@@ -389,7 +395,7 @@ export const processOtelGroupJob = async (
   // (streamLoadBody would early-return on an empty body; short-circuiting
   // here keeps the gate logic from ever touching that path.)
   if (eventRowCount === 0 && scalarRowCount === 0) {
-    await writeLedger(payload, deps);
+    await timedStage("pg_ledger", () => writeLedger(payload, deps));
     logger.warn(
       `[OtelGroupJob] group=${groupId.slice(0, 12)} EMPTY (all ${entries.length} file(s) dead-lettered) — ledger written, nothing loaded`,
     );
@@ -424,7 +430,7 @@ export const processOtelGroupJob = async (
           fileKey: `group:${groupId}`,
           reason: `split tables missing for tombstoned project ${targetProjectId}`,
         });
-        await writeLedger(payload, deps);
+        await timedStage("pg_ledger", () => writeLedger(payload, deps));
         return;
       }
     }
@@ -486,7 +492,7 @@ export const processOtelGroupJob = async (
             fileKey: `group:${groupId}`,
             reason: `scalar table missing for tombstoned project ${targetProjectId}`,
           });
-          await writeLedger(payload, deps);
+          await timedStage("pg_ledger", () => writeLedger(payload, deps));
           return;
         }
       }
@@ -529,7 +535,7 @@ export const processOtelGroupJob = async (
   // completed once end-to-end" — which is exactly what the scalar gate and
   // the reconciliation tool key on.
   const tLedger = Date.now();
-  await writeLedger(payload, deps);
+  await timedStage("pg_ledger", () => writeLedger(payload, deps));
   const ledgerMs = Date.now() - tLedger;
 
   recordIncrement("langfuse.otel_group.jobs_completed", 1);
@@ -635,11 +641,8 @@ export const buildGroupJobDeps = (params: {
             `[OtelGroupJob] load semaphore wait ${waitedMs}ms for ${table} (pending=${groupJobLoadLimiter.pendingCount}) — LITEFUSE_OTEL_LOAD_CONCURRENCY saturated; per-load ms in the job line includes this wait`,
           );
         }
-        const outcome = await client.streamLoadBody(
-          table,
-          body,
-          recordCount,
-          options,
+        const outcome = await timedStage(loadKind(table), () =>
+          client.streamLoadBody(table, body, recordCount, options),
         );
         // Thread the semaphore wait back so the caller can split wall into
         // wait vs load (the [OtelGroupJob] line does this per table).
