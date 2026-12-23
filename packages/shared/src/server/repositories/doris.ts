@@ -150,6 +150,12 @@ export async function partialUpdateDoris(opts: {
 }
 
 /**
+ * max_scan_key_num for id-list lookups. Doris turns an IN list into key lookups
+ * only up to this size (default 48); longer lists scan the whole time window.
+ */
+export const DORIS_ID_LOOKUP_MAX_KEYS = 1024;
+
+/**
  * Query Doris with parameters - compatible with ClickHouse queryClickhouse interface
  */
 export async function queryDoris<T>(opts: {
@@ -252,6 +258,8 @@ export async function* queryDorisStream<T>(opts: {
   query: string;
   params?: Record<string, unknown>;
   tags?: Record<string, string>;
+  signal?: AbortSignal;
+  highWaterMark?: number;
 }): AsyncGenerator<T> {
   const tracer = require("../instrumentation").getTracer("doris-query-stream");
   const span = tracer.startSpan("doris-query-stream");
@@ -270,7 +278,10 @@ export async function* queryDorisStream<T>(opts: {
     }
 
     let count = 0;
-    for await (const row of client.queryStream<T>(processedQuery)) {
+    for await (const row of client.queryStream<T>(processedQuery, {
+      signal: opts.signal,
+      highWaterMark: opts.highWaterMark,
+    })) {
       count++;
       yield row;
     }

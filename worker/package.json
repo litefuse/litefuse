@@ -54,6 +54,7 @@
     "exponential-backoff": "^3.1.2",
     "express": "^5.2.1",
     "helmet": "^7.1.0",
+    "hyparquet-writer": "0.18.1",
     "ioredis": "^5.8.2",
     "jsonpath-plus": "10.3.0",
     "kysely": "^0.27.4",
@@ -68,6 +69,7 @@
     "zod": "^3.25.62"
   },
   "devDependencies": {
+    "@duckdb/node-api": "2.0.0-r.1",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/cors": "^2.8.17",
