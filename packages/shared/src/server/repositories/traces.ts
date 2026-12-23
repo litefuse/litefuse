@@ -24,7 +24,12 @@ import { env } from "../../env";
 import { recordDistribution } from "../instrumentation";
 import { DEFAULT_RENDERING_PROPS, RenderingProps } from "../utils/rendering";
 import { parseDorisStringArray } from "../utils/dorisArrays";
-import { queryDoris, commandDoris, queryDorisStream } from "./doris";
+import {
+  queryDoris,
+  commandDoris,
+  queryDorisStream,
+  DORIS_ID_LOOKUP_MAX_KEYS,
+} from "./doris";
 import { tableFor } from "../doris/tableRouting";
 import {
   executeDorisProjectFanout,
@@ -328,7 +333,7 @@ export const getTracesByIds = async (
   // simply absent from the result; callers decorate best-effort.
   const scalarRows = await queryDoris<TraceRecordReadType>({
     query: `
-      SELECT ${TRACES_SCALAR_SELECT}
+      SELECT /*+ SET_VAR(max_scan_key_num=${DORIS_ID_LOOKUP_MAX_KEYS}) */ ${TRACES_SCALAR_SELECT}
       FROM ${tableFor(projectId, "traces_scalar")}
       WHERE project_id = {projectId: String}
         AND id IN ({traceIds: Array(String)})
@@ -515,8 +520,9 @@ export const getTracesBySessionId = async (
 // t.user_id, t.trace_name) apply to it unchanged. Lets the filter-option and
 // trace-counting reads below run on a table ~2 orders of magnitude smaller
 // than spans (one row per trace vs one per span) instead of full-project
-// is_root = 1 scans across every partition.
-const tracesScalarAsT = (projectId: string) => `(
+// is_root = 1 scans across every partition. storedColumnFilter runs on the
+// stored columns, so Doris can apply it before the COALESCE projections.
+const tracesScalarAsT = (projectId: string, storedColumnFilter?: string) => `(
       SELECT
         project_id,
         id AS trace_id,
@@ -533,6 +539,7 @@ const tracesScalarAsT = (projectId: string) => `(
         start_time,
         created_at
       FROM ${tableFor(projectId, "traces_scalar")}
+      ${storedColumnFilter ? `WHERE ${storedColumnFilter}` : ""}
     ) t`;
 
 export const hasAnyTrace = async (projectId: string) => {
@@ -896,7 +903,7 @@ export const getTracesGroupedBySessionId = async (
       select
         session_id as session_id,
         count(*) as count
-      from ${tracesScalarAsT(projectId)}
+      from ${tracesScalarAsT(projectId, "session_id IS NOT NULL AND session_id != ''")}
       WHERE t.project_id = {projectId: String}
       AND t.session_id IS NOT NULL
       AND t.session_id != ''
@@ -952,7 +959,7 @@ export const getTracesGroupedByUsers = async (
     select
       user_id as user,
       count(*) as count
-    from ${tracesScalarAsT(projectId)}
+    from ${tracesScalarAsT(projectId, "user_id IS NOT NULL AND user_id != ''")}
     WHERE t.project_id = {projectId: String}
     AND t.user_id IS NOT NULL
     AND t.user_id != ''
@@ -1007,6 +1014,7 @@ export const getTracesGroupedByTags = async (props: GroupedTracesQueryProp) => {
     select group_array_union(t.tags) as tags_union
     from ${tracesScalarAsT(projectId)}
     WHERE t.project_id = {projectId: String}
+    AND t.tags IS NOT NULL
     ${filterRes?.query ? `AND ${filterRes.query}` : ""}
   `;
 
