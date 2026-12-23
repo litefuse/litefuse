@@ -1,7 +1,7 @@
 // Process-local and shared across Next.js bundles. Never use project IDs, paths,
 // request headers or error messages as metric labels.
 import { createServer, type Server } from "node:http";
-import { createHash, timingSafeEqual, randomUUID } from "node:crypto";
+import { hash, timingSafeEqual, randomUUID } from "node:crypto";
 import { getHeapStatistics } from "node:v8";
 import {
   monitorEventLoopDelay,
@@ -167,7 +167,10 @@ export class BenchmarkRegistry {
 const root = globalThis as typeof globalThis & {
   litefuseTelemetry?: BenchmarkRegistry;
 };
-const digest = (id: string) => createHash("sha256").update(id).digest("hex");
+// Match the public project ID against the SHA-256 fingerprint sent to /scope.
+// Authentication uses the separate bearer token, never this fingerprint.
+const projectFingerprint = (projectId: string) =>
+  hash("sha256", projectId, "hex");
 export function startBenchmarkMetrics(
   role: Role,
   pool: () => Promise<string>,
@@ -273,7 +276,7 @@ export function startBenchmarkMetrics(
 }
 export function ingestionScope(project: string) {
   const r = root.litefuseTelemetry;
-  return r && Date.now() < r.expires && r.scope === digest(project)
+  return r && Date.now() < r.expires && r.scope === projectFingerprint(project)
     ? "benchmark"
     : "other";
 }

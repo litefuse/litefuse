@@ -13,7 +13,19 @@ const run = promisify(execFile);
 async function fixture(t, handler) {
   const dir = await mkdtemp(join(tmpdir(), "litefuse-fault-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const server = createServer(handler).listen(0, "127.0.0.1");
+  const server = createServer((req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (req.method === "POST") return handler(req, res);
+    const match = /^\/prefix\/api\/public\/traces\/([a-f0-9]{32})$/.exec(
+      req.url,
+    );
+    if (!match) {
+      res.statusCode = 400;
+      return res.end("{}");
+    }
+    return handler(req, res, match[1]);
+  }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   return {
@@ -30,23 +42,33 @@ async function fixture(t, handler) {
   };
 }
 
+test("the fixture rejects non-trace IDs and serves JSON without MIME sniffing", async (t) => {
+  const { options } = await fixture(t, (_req, res) => res.end("{}"));
+  const url = options.env.BASE_URL + "api/public/traces/";
+  const invalid = await fetch(url + "%3Cscript%3E");
+  assert.equal(invalid.status, 400);
+  const valid = await fetch(url + "a".repeat(32));
+  assert.equal(valid.headers.get("content-type"), "application/json");
+  assert.equal(valid.headers.get("x-content-type-options"), "nosniff");
+});
+
 test("k6 records entire sampled batches and verification reads only those IDs", async (t) => {
   const saved = new Map();
   let reads = 0;
-  const { file, options } = await fixture(t, async (req, res) => {
+  const { file, options } = await fixture(t, async (req, res, id) => {
     if (req.method === "POST") {
       assert.equal(req.url, "/prefix/api/public/otel/v1/traces");
       let body = "";
       for await (const chunk of req) body += chunk;
       for (const span of JSON.parse(body).resourceSpans[0].scopeSpans[0]
         .spans) {
+        assert.match(span.traceId, /^[a-f0-9]{32}$/);
+        assert.match(span.spanId, /^[a-f0-9]{16}$/);
         if (!saved.has(span.traceId)) saved.set(span.traceId, []);
         saved.get(span.traceId).push({ id: span.spanId });
       }
       return res.end("{}");
     }
-    assert.match(req.url, /^\/prefix\/api\/public\/traces\//);
-    const id = req.url.split("/").pop();
     reads++;
     res.end(JSON.stringify({ id, observations: saved.get(id) }));
   });
@@ -94,8 +116,7 @@ test("k6 records entire sampled batches and verification reads only those IDs", 
 
 test("distinguishes late arrivals from missing, partial, duplicate and unreadable results", async (t) => {
   const sid = "a".repeat(16);
-  const { file, options } = await fixture(t, (req, res) => {
-    const id = req.url.split("/").pop();
+  const { file, options } = await fixture(t, (_req, res, id) => {
     const n = Number(id[0]);
     if (n === 1 || n === 5) res.statusCode = 404;
     if (n === 2) res.statusCode = 503;
