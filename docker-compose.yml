@@ -132,6 +132,8 @@ services:
     environment:
       - FE_SERVERS=fe1:172.29.0.2:9010
       - FE_ID=1
+      # The Java version in this image crashes on newer Linux kernels (JDK-8287073).
+      - JAVA_TOOL_OPTIONS=-XX:-UseContainerSupport
     ports:
       - 127.0.0.1:8030:8030 # FE HTTP (Web UI)
       - 127.0.0.1:9030:9030 # FE MySQL protocol
@@ -175,11 +177,12 @@ services:
     volumes:
       - doris_be_storage:/opt/apache-doris/be/storage
       - ./doris-config/be_custom.conf:/opt/apache-doris/be/conf/be_custom.conf:ro
+    # Healthy only once the BE reports disk capacity. Before that, creating tables fails.
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "mysql -h 172.29.0.2 -P 9030 -uroot -e 'SHOW BACKENDS\\G' | grep -A 20 'Host: 172.29.0.3' | grep -q 'Alive: true'",
+          "out=$$(mysql -h 172.29.0.2 -P 9030 -uroot -e 'SHOW BACKENDS\\G' 2>/dev/null | grep -A 25 'Host: 172.29.0.3'); echo \"$$out\" | grep -q 'Alive: true' && echo \"$$out\" | grep -qE 'TotalCapacity:[[:space:]]*[0-9]' && ! echo \"$$out\" | grep -qE 'TotalCapacity:[[:space:]]*0\\.000([[:space:]]|$$)'",
         ]
       interval: 10s
       timeout: 5s
