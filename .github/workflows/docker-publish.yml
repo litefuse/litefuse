@@ -48,12 +48,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Build and publish Docker images
-    runs-on: ubuntu-latest
+  build:
+    name: Build and push images (${{ matrix.platform }})
+    # Emulated arm64 builds can hang, so each platform builds on a native runner.
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     environment: "protected branches"
     permissions:
       contents: read
+    strategy:
+      matrix:
+        platform: ${{ fromJSON(inputs.platforms == 'linux/amd64' && '["linux/amd64"]' || '["linux/amd64", "linux/arm64"]') }}
+    outputs:
+      tags: ${{ steps.result.outputs.tags }}
+      web_amd64: ${{ steps.result.outputs.web_amd64 }}
+      web_arm64: ${{ steps.result.outputs.web_arm64 }}
+      worker_amd64: ${{ steps.result.outputs.worker_amd64 }}
+      worker_arm64: ${{ steps.result.outputs.worker_arm64 }}
 
     steps:
       - name: Checkout
@@ -64,18 +74,15 @@ jobs:
         shell: bash
         env:
           MANUAL_DOCKER_TAG: ${{ inputs.docker_tag }}
-          REQUESTED_PLATFORMS: ${{ inputs.platforms }}
           REQUESTED_BASE_PATH: ${{ inputs.base_path }}
           DEFAULT_BASE_PATH: ${{ vars.NEXT_PUBLIC_BASE_PATH }}
           CLOUD_REGION: ${{ inputs.cloud_region }}
           PUBLISH_LATEST: ${{ inputs.publish_latest }}
         run: |
           build_id="$(git rev-parse --short HEAD)"
-          platforms="linux/amd64,linux/arm64"
           manual_tag=""
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            platforms="$REQUESTED_PLATFORMS"
             manual_tag="$MANUAL_DOCKER_TAG"
             if [ -z "$manual_tag" ]; then
               manual_tag="manual-${{ github.run_number }}"
@@ -116,7 +123,6 @@ jobs:
 
           echo "build_id=$build_id" >> "$GITHUB_OUTPUT"
           echo "manual_tag=$manual_tag" >> "$GITHUB_OUTPUT"
-          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
           echo "base_path=$base_path" >> "$GITHUB_OUTPUT"
           printf 'Web base path: `%s`\n' "${base_path:-/}" >> "$GITHUB_STEP_SUMMARY"
           printf 'Cloud region: `%s`\n' "${CLOUD_REGION:-none (self-hosted)}" >> "$GITHUB_STEP_SUMMARY"
@@ -126,9 +132,6 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -150,14 +153,14 @@ jobs:
             type=raw,value=${{ steps.publish-options.outputs.manual_tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Build and push Docker image (web)
+        id: web
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./web/Dockerfile
-          push: true
-          tags: ${{ steps.meta-web.outputs.tags }}
+          outputs: type=image,name=litefuse/litefuse-web,push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta-web.outputs.labels }}
-          platforms: ${{ steps.publish-options.outputs.platforms }}
+          platforms: ${{ matrix.platform }}
           build-args: |
             NEXT_PUBLIC_BUILD_ID=${{ steps.publish-options.outputs.build_id }}
             NEXT_PUBLIC_BASE_PATH=${{ steps.publish-options.outputs.base_path }}
@@ -178,12 +181,58 @@ jobs:
             type=raw,value=${{ steps.publish-options.outputs.manual_tag }},enable=${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Build and push Docker image (worker)
+        id: worker
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./worker/Dockerfile
-          push: true
-          tags: ${{ steps.meta-worker.outputs.tags }}
+          outputs: type=image,name=litefuse/litefuse-worker,push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta-worker.outputs.labels }}
-          platforms: ${{ steps.publish-options.outputs.platforms }}
+          platforms: ${{ matrix.platform }}
           build-args: NEXT_PUBLIC_BUILD_ID=${{ steps.publish-options.outputs.build_id }}
+
+      # Both images get the same tags. Only the tag names are passed on, because GitHub drops
+      # job outputs that contain a masked value.
+      - name: Save tag names and digests
+        id: result
+        env:
+          TAGS: ${{ steps.meta-web.outputs.tags }}
+          PLATFORM: ${{ matrix.platform }}
+          WEB_DIGEST: ${{ steps.web.outputs.digest }}
+          WORKER_DIGEST: ${{ steps.worker.outputs.digest }}
+        run: |
+          {
+            echo "tags=$(sed 's/.*://' <<< "$TAGS" | xargs)"
+            echo "web_${PLATFORM#linux/}=$WEB_DIGEST"
+            echo "worker_${PLATFORM#linux/}=$WORKER_DIGEST"
+          } >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish image tags
+    # Tags change only after every build has succeeded.
+    needs: build
+    runs-on: ubuntu-latest
+    environment: "protected branches"
+    permissions: {}
+
+    steps:
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Create tags for all platforms
+        env:
+          TAGS: ${{ needs.build.outputs.tags }}
+          WEB_DIGESTS: ${{ needs.build.outputs.web_amd64 }} ${{ needs.build.outputs.web_arm64 }}
+          WORKER_DIGESTS: ${{ needs.build.outputs.worker_amd64 }} ${{ needs.build.outputs.worker_arm64 }}
+        run: |
+          create_tags() {
+            local image="$1" args=() value
+            for value in $TAGS; do args+=(--tag "$image:$value"); done
+            for value in $2; do args+=("$image@$value"); done
+            docker buildx imagetools create "${args[@]}"
+          }
+          create_tags litefuse/litefuse-web "$WEB_DIGESTS"
+          create_tags litefuse/litefuse-worker "$WORKER_DIGESTS"
