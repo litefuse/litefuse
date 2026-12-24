@@ -263,6 +263,8 @@ const flushMetricsToCloudWatch = () => {
     });
 };
 
+import { benchmarkStat } from "./benchmark";
+export { startBenchmarkMetrics, timedStage, loadKind } from "./benchmark";
 export const recordGauge = (
   stat: string,
   value?: number | undefined,
@@ -275,6 +277,7 @@ export const recordGauge = (
   if (env.ENABLE_AWS_CLOUDWATCH_METRIC_PUBLISHING === "true") {
     sendCloudWatchMetric(stat, value ?? 0, true);
   }
+  benchmarkStat(stat, value ?? 0);
   dd.dogstatsd.gauge(stat, value, tags);
 };
 
@@ -286,6 +289,7 @@ export const recordIncrement = (
   if (env.ENABLE_AWS_CLOUDWATCH_METRIC_PUBLISHING === "true") {
     sendCloudWatchMetric(stat, value ?? 1, false);
   }
+  benchmarkStat(stat, value ?? 1);
   dd.dogstatsd.increment(stat, value, tags);
 };
 
@@ -294,6 +298,7 @@ export const recordHistogram = (
   value?: number | undefined,
   tags?: { [tag: string]: string | number } | undefined,
 ) => {
+  benchmarkStat(stat, value ?? 0);
   dd.dogstatsd.histogram(stat, value, tags);
 };
 

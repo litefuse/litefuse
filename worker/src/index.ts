@@ -1,8 +1,10 @@
 import "./instrumentation"; // instrumenting the application
+import { prisma } from "@langfuse/shared/src/db";
 import type { Server } from "node:http";
 import type { Express } from "express";
 import { env } from "./env";
 import {
+  startBenchmarkMetrics,
   initializeSplitCache,
   logger,
   startSplitCacheRefresh,
@@ -14,6 +16,7 @@ const startWorker = async (): Promise<void> => {
   // Do not import app (which registers queue consumers) before routing is ready.
   await initializeSplitCache();
   startSplitCacheRefresh();
+  startBenchmarkMetrics("worker", () => prisma.$metrics.prometheus());
   const appModule = await import("./app.js");
   const moduleDefault = appModule.default as unknown;
   const app = (

@@ -51,7 +51,9 @@ litefuse/
 - Dev all packages: `pnpm run dev`
 - Dev web only: `pnpm run dev:web`
 - Dev worker only: `pnpm run dev:worker`
+- End-to-end load tests: `pnpm run loadtest` runs Public API and Tracing against a temporary project and cleans it up. See `scripts/loadtest/README.md` for credentials, load settings and reports.
 - Self-hosted Compose variants: `docker-compose.external.yml` runs Web and Worker with external PostgreSQL, Redis, S3, and Doris. `docker-compose.nginx.yml` includes those dependencies and exposes Nginx on port 80. Copy the matching `.env.external.example` or `.env.nginx.example` and use the startup command at the top of the Compose file.
+- Whole-instance migration between independent deployments: follow `docs/migrate-chronicle-to-deeptrack.zh-CN.md` for rehearsal, drain, restore, reconciliation, and cutover.
 - Codex environment bootstrap: `bash scripts/codex/setup.sh`
 - Codex environment maintenance: `bash scripts/codex/maintenance.sh`
 - Lint all: `pnpm run lint`
@@ -154,3 +156,7 @@ Minimum verification matrix:
 ## Cursor Rules
 
 - Additional folder-specific rules live in `.cursor/rules/`.
+
+## Benchmark monitoring
+
+For isolated benchmark deployments, add docker-compose.metrics.yml to the external or nginx stack. Upgrade both services together. Keep host mappings on loopback and LITEFUSE_METRICS_TOKEN out of version control.

@@ -1,5 +1,6 @@
 /** @jest-environment node */
 
+import dns from "node:dns/promises";
 import { appRouter } from "@/src/server/api/root";
 import { createInnerTRPCContext } from "@/src/server/api/trpc";
 import { prisma } from "@langfuse/shared/src/db";
@@ -2202,7 +2203,20 @@ describe("automations trpc", () => {
     });
   });
 
+  function useDispatchDns() {
+    // Keep URL and IP validation active without relying on the runner's DNS.
+    beforeEach(() => {
+      jest.spyOn(dns, "resolve4").mockResolvedValue(["140.82.112.6"]);
+      jest.spyOn(dns, "resolve6").mockResolvedValue([]);
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+  }
+
   describe("automations.createAutomation with GITHUB_DISPATCH", () => {
+    useDispatchDns();
+
     it("should create a new GitHub dispatch automation", async () => {
       const { project, caller } = await prepare();
 
@@ -2329,6 +2343,8 @@ describe("automations trpc", () => {
   });
 
   describe("automations.updateAutomation with GITHUB_DISPATCH", () => {
+    useDispatchDns();
+
     it("should update GitHub dispatch automation URL without requiring token", async () => {
       const { project, caller } = await prepare();
 

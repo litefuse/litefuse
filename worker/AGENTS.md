@@ -76,3 +76,7 @@ Use root [AGENTS.md](../AGENTS.md) for monorepo-level rules.
 - Keep tests independent; no ordering assumptions.
 - Avoid editing `dist/*` directly.
 - Coordinate shared changes with `../packages/shared`.
+
+## Benchmark monitoring
+
+Worker starts the optional internal metrics listener in src/index.ts after split-cache initialization. Keep semaphore wait separate from Stream Load duration and avoid exposing lane or table identifiers.

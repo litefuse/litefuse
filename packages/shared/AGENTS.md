@@ -95,3 +95,7 @@ consumers are registered by `worker/src/app.ts`.
 - `spans` contains both trace roots and observation spans; there is no
   physical `observations` table. A trace telemetry delete removes its
   `spans` rows once and mirrors the delete to `traces_scalar`.
+
+## Benchmark monitoring
+
+Internal metrics v1 live in src/server/instrumentation/benchmark.ts. Keep labels bounded and never forward raw tags. After the shared build, verify with node --test packages/shared/dist/src/server/instrumentation/benchmark.test.js from the repository root.

@@ -6,6 +6,7 @@ import { hasEntitlementBasedOnPlan } from "@/src/features/entitlements/server/ha
 import { getOrganizationPlanServerSide } from "@/src/features/entitlements/server/getPlan";
 import { CloudConfigSchema } from "@langfuse/shared";
 import {
+  startBenchmarkMetrics,
   initializeSplitCache,
   logger,
   startSplitCacheRefresh,
@@ -19,6 +20,7 @@ const DEFAULT_INITIAL_PROJECT_RETENTION_DAYS = 30;
 // tables until it is designated + provisioned.
 await initializeSplitCache();
 startSplitCacheRefresh();
+startBenchmarkMetrics("web", () => prisma.$metrics.prometheus());
 
 // Warn if LITEFUSE_INIT_* variables are set but LITEFUSE_INIT_ORG_ID is missing
 if (!env.LITEFUSE_INIT_ORG_ID) {

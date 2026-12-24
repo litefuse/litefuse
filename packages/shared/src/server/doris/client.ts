@@ -1,3 +1,4 @@
+import { timedStage, recordLoad } from "../instrumentation/benchmark";
 import axios, { AxiosInstance } from "axios";
 import { randomUUID } from "crypto";
 import http from "http";
@@ -405,7 +406,10 @@ export class DorisClient {
       }
 
       const queryStartTime = Date.now();
-      const [rows] = await this.connectionPool.query(finalQuery);
+      const pool = this.connectionPool;
+      const [rows] = await timedStage("doris_query", () =>
+        pool.query(finalQuery),
+      );
       const queryDurationMs = Date.now() - queryStartTime;
 
       logger.debug("Doris query completed", {
@@ -527,7 +531,10 @@ export class DorisClient {
 
     const highWaterMark = options.highWaterMark ?? 1000;
     const startTime = Date.now();
-    const conn = await getStreamConnection(this.connectionPool, options.signal);
+    const pool = this.connectionPool;
+    const conn = await timedStage("doris_pool", () =>
+      getStreamConnection(pool, options.signal),
+    );
     let completed = false;
     let abort: (() => void) | undefined;
 
@@ -805,6 +812,7 @@ export class DorisClient {
       // the failure path reporting the VERBATIM body instead of dying on a
       // TypeError that would mask the real fact.
       const result = response.data;
+      recordLoad(table, result);
 
       // Exactly-once handshake — ONLY for caller-owned stable labels. A prior
       // attempt of THIS batch may have committed after we timed out; the FE's
