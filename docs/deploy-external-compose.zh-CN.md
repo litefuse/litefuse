@@ -73,5 +73,3 @@ Web 应返回含 `"status":"OK"` 的 JSON，Worker 应返回 `{"status":"ok"}`�
 | 浏览器打不开媒体或导出链接 | 从浏览器所在网络检查 `S3_PUBLIC_ENDPOINT` 的 DNS 和证书。若通过代理访问对象存储，须保留签名时使用的 Host、路径和查询串。 |
 
 修改 `.env` 后重新执行 `docker compose -f docker-compose.external.yml up -d`，让 Compose 将新配置应用到容器。
-
-已有实例跨环境搬迁时，按[整实例迁移手册](migrate-chronicle-to-deeptrack.zh-CN.md)准备切点、恢复四类存储并验收。
