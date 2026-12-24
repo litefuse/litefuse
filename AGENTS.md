@@ -119,6 +119,10 @@ Minimum verification matrix:
   to preserve that sub-path, without a trailing slash. Publish path-specific
   builds under distinct Docker tags; changing runtime env cannot change the
   compiled path.
+- The Docker workflow's `cloud_region` input sets the Web image's build-time
+  `NEXT_PUBLIC_LITEFUSE_CLOUD_REGION`. Blank builds the self-hosted image. Cloud
+  builds need a `docker_tag` ending in `-cloud` and never publish `latest`;
+  changing runtime env cannot change the compiled region.
 - Do not change release/versioning flow without updating this file and impacted package guides.
 
 ## GitHub Search
