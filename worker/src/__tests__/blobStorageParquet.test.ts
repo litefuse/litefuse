@@ -270,6 +270,19 @@ parquetTest(
 );
 
 parquetTest(
+  "writes a latency that arrives as a number",
+  async ({ dir, query }) => {
+    // Doris returns milliseconds_diff() as a number, not as a string.
+    const file = await encode(join(dir, "latency.parquet"), "observations_v2", [
+      { ...exportRows[0], latency: 1234 },
+    ]);
+    expect(await query("SELECT latency FROM read_parquet(?)", file)).toEqual([
+      { latency: "1234" },
+    ]);
+  },
+);
+
+parquetTest(
   "keeps a large compressible payload out of uncompressed metadata",
   async ({ dir, query }) => {
     const input = "x".repeat(1024 * 1024);
