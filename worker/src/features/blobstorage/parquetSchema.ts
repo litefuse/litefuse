@@ -209,7 +209,7 @@ function convertField(
       return;
     case "INT64":
       if (typeof value === "number" && Number.isSafeInteger(value))
-        return value;
+        return BigInt(value);
       if (typeof value === "string" && /^-?\d+$/.test(value))
         return BigInt(value);
       return;

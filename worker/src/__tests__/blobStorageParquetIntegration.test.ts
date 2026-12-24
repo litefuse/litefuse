@@ -58,6 +58,7 @@ it.skipIf(
     const now = new Date();
     const windowEnd = new Date(now.getTime() - 30 * 60_000);
     const startTime = new Date(windowEnd.getTime() - 10_123);
+    const endTime = new Date(startTime.getTime() + 1_234);
     const dir = await mkdtemp(join(tmpdir(), "litefuse-parquet-integration-"));
     const duckdb = await DuckDBConnection.create();
 
@@ -82,16 +83,17 @@ it.skipIf(
       await commandDoris({
         query: `
         INSERT INTO ${spans}
-          (trace_id, start_time, span_id, project_id, is_root, name, tags,
-           metadata, usage_details, cost_details, total_cost)
+          (trace_id, start_time, end_time, span_id, project_id, is_root, name,
+           tags, metadata, usage_details, cost_details, total_cost)
         VALUES
-          ('trace', {startTime: DateTime}, 'span', {projectId: String}, 1,
-           'Parquet export', ARRAY('tag', ''), '{"request":{"source":"test"}}',
+          ('trace', {startTime: DateTime}, {endTime: DateTime}, 'span',
+           {projectId: String}, 1, 'Parquet export', ARRAY('tag', ''),
+           '{"request":{"source":"test"}}',
            MAP('input', CAST('9007199254740993' AS BIGINT)),
            MAP('total', CAST('0.000000000001' AS DECIMAL(38,12))),
            CAST('0.000000000001' AS DECIMAL(38,12)))
       `,
-        params: { startTime, projectId },
+        params: { startTime, endTime, projectId },
       });
       await prisma.blobStorageIntegration.create({
         data: {
@@ -187,6 +189,7 @@ it.skipIf(
             expect(row).toMatchObject({
               tags: ["tag", ""],
               total_cost: "0.000000000001",
+              latency: "1234",
             });
             expect(
               await queryParquet(
