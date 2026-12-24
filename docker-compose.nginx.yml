@@ -43,7 +43,7 @@ services:
 
   litefuse-web:
     extends: {file: docker-compose.yml, service: litefuse-web}
-    image: litefuse/litefuse-web:${LITEFUSE_VERSION:-26.3.0}
+    image: litefuse/litefuse-web:${LITEFUSE_VERSION:-26.3.1}
     ports: !reset []
     environment: *app-env
     healthcheck:
@@ -55,7 +55,7 @@ services:
 
   litefuse-worker:
     extends: {file: docker-compose.yml, service: litefuse-worker}
-    image: litefuse/litefuse-worker:${LITEFUSE_VERSION:-26.3.0}
+    image: litefuse/litefuse-worker:${LITEFUSE_VERSION:-26.3.1}
     ports: !reset []
     depends_on:
       litefuse-web:

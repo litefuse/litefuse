@@ -35,7 +35,7 @@ chmod 600 .env
 | `S3_BUCKET`、`S3_REGION`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY` | 填已有桶名、区域和应用访问密钥。 |
 | `S3_ENDPOINT`、`S3_FORCE_PATH_STYLE` | 填服务地址，例如 `https://s3.us-east-1.amazonaws.com`，桶名单独填写。使用按路径访问桶的 MinIO 时设为 `true`，AWS S3 默认使用 `false`。 |
 | `S3_PUBLIC_ENDPOINT` | 可选，默认沿用 `S3_ENDPOINT`。若内部地址仅容器可达，填写浏览器和容器都能访问的对象存储地址，用于媒体签名链接和导出下载。桶可保持私有。 |
-| `LITEFUSE_VERSION`、`LITEFUSE_S3_BATCH_EXPORT_ENABLED` | 可选。前者同时指定 Web 和 Worker 的镜像标签，当前 Compose 默认 `26.3.0`；后者默认 `false`，需要批量导出时设为 `true`。 |
+| `LITEFUSE_VERSION`、`LITEFUSE_S3_BATCH_EXPORT_ENABLED` | 可选。前者同时指定 Web 和 Worker 的镜像标签，当前 Compose 默认 `26.3.1`；后者默认 `false`，需要批量导出时设为 `true`。 |
 
 ## 3. 校验配置并启动
 
