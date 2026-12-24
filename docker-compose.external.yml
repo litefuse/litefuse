@@ -51,7 +51,7 @@ x-app-env: &app-env
 
 services:
   litefuse-web:
-    image: litefuse/litefuse-web:${LITEFUSE_VERSION:-26.3.0}
+    image: litefuse/litefuse-web:${LITEFUSE_VERSION:-26.3.1}
     restart: unless-stopped
     environment:
       <<: *app-env
@@ -67,7 +67,7 @@ services:
       start_period: 2m
 
   litefuse-worker:
-    image: litefuse/litefuse-worker:${LITEFUSE_VERSION:-26.3.0}
+    image: litefuse/litefuse-worker:${LITEFUSE_VERSION:-26.3.1}
     restart: unless-stopped
     depends_on:
       litefuse-web:
