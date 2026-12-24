@@ -121,3 +121,7 @@ Use root [AGENTS.md](../AGENTS.md) for monorepo-level rules.
 - `PATCH /api/auth/sso-logout-config` requires the instance admin API key and
   updates only logout settings. See `src/features/enterprise/sso/README.md`.
 - Focused checks: `pnpm --filter web run test-client --runInBand --testPathPatterns='/(sso[^/]*|signOutWithSso|updateSsoLogoutConfig|signOut)[.]clienttest[.](ts|tsx)$'`.
+
+## Benchmark monitoring
+
+Web starts the optional internal metrics listener in src/initialize.ts after split-cache initialization. Scope classification uses the authenticated ingestion project, never an inbound client label.

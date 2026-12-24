@@ -55,11 +55,18 @@ export function makeTrends(pages) {
   return trends;
 }
 
+function sessionHeaders(cookie) {
+  return {
+    Cookie:
+      __ENV.LOADTEST_SESSION_COOKIE || `next-auth.session-token=${cookie}`,
+  };
+}
+
 // Fire every query for a page concurrently (like a real page load) and record
 // each response against its `<page>.<proc>` Trend.
 export function runBatch(pageName, queries, cookie, trends) {
   if (!queries.length) return [];
-  const headers = { Cookie: `next-auth.session-token=${cookie}` };
+  const headers = sessionHeaders(cookie);
   const batch = queries.map((q) => ({
     method: "GET",
     url: trpcUrl(q.proc, q.input),
@@ -86,7 +93,7 @@ export function runBatch(pageName, queries, cookie, trends) {
 // payload, or null on error.
 export function trpcGet(proc, input, cookie) {
   const res = http.get(trpcUrl(proc, input), {
-    headers: { Cookie: `next-auth.session-token=${cookie}` },
+    headers: sessionHeaders(cookie),
   });
   try {
     return res.json("result.data.json");
