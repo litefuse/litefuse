@@ -2603,7 +2603,7 @@
   "Selected traces will be deleted. Traces are removed asynchronously and may continue to be visible for up to 15 minutes.": "所选追踪将被删除。追踪为异步删除，最长可能继续显示 15 分钟。",
   "Selected Version": "所选版本",
   "Send comment": "发送评论",
-  "Send traces, scores and media. Cannot read, change or delete data.": "上报追踪、评分和媒体，不能读取、修改或删除数据。",
+  "Send traces, scores and media. Cannot query or delete data. Reusing an ID can update existing data.": "上报追踪、评分和媒体，不能查询或删除数据。使用已有的 ID 上报可能会更新原有数据。",
   "Sending...": "正在发送…",
   "Sensitive File Access Audit - CONFIG_SECRET": "敏感文件访问审计 - 配置与密钥",
   "Sensitive File Access Audit - CREDENTIALS": "敏感文件访问审计 - 凭据",
