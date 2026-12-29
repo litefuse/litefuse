@@ -737,6 +737,8 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
             environment: {
               enableExperimentalFeatures:
                 env.LITEFUSE_ENABLE_EXPERIMENTAL_FEATURES === "true",
+              apiKeyPermissionsEnabled:
+                env.LITEFUSE_API_KEY_PERMISSIONS_ENABLED === "true",
               // Self-hosted instance plan: enterprise when a litefuse_ee_
               // license is configured. Only applies OUTSIDE Cloud mode —
               // in Cloud, usePlan() must fall back to each organization's

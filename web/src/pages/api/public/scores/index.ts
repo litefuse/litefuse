@@ -20,6 +20,7 @@ import { throwIfIngestionSuspended } from "@/src/features/public-api/server/inge
 export default withMiddlewares({
   POST: createAuthedProjectAPIRoute({
     name: "Create Score",
+    action: "scores:save",
     bodySchema: PostScoresBodyV1,
     responseSchema: PostScoresResponseV1,
     fn: async ({ body, auth, res }) => {
@@ -50,6 +51,7 @@ export default withMiddlewares({
   }),
   GET: createAuthedProjectAPIRoute({
     name: "/api/public/scores",
+    action: "scores:read",
     querySchema: GetScoresQueryV1,
     responseSchema: GetScoresResponseV1,
     fn: async ({ query, auth }) => {

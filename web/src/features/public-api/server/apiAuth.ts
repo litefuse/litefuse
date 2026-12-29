@@ -12,6 +12,8 @@ import {
   invalidateCachedApiKeys as invalidateCachedApiKeysShared,
   invalidateCachedOrgApiKeys as invalidateCachedOrgApiKeysShared,
   invalidateCachedProjectApiKeys as invalidateCachedProjectApiKeysShared,
+  getApiKeyCacheKey,
+  projectApiKeyAccessLevel,
 } from "@langfuse/shared/src/server";
 import {
   type PrismaClient,
@@ -179,7 +181,9 @@ export class ApiAuthService {
             });
 
             const accessLevel =
-              finalApiKey.scope === "ORGANIZATION" ? "organization" : "project";
+              finalApiKey.scope === "ORGANIZATION"
+                ? "organization"
+                : projectApiKeyAccessLevel[finalApiKey.permission];
 
             return {
               validKey: true,
@@ -205,6 +209,13 @@ export class ApiAuthService {
             if (dbKey.scope === "ORGANIZATION") {
               throw new Error(
                 "Unauthorized: Cannot use organization key with bearer auth",
+              );
+            }
+
+            // Public-key-only auth writes scores, which only FULL keys may do.
+            if (dbKey.permission !== "FULL") {
+              throw new Error(
+                "Unauthorized: This API key requires basic auth with its secret key",
               );
             }
 
@@ -383,7 +394,7 @@ export class ApiAuthService {
   }
 
   private createRedisKey(hash: string) {
-    return `api-key:${hash}`;
+    return getApiKeyCacheKey(hash);
   }
 
   private extractOrgIdAndCloudConfig(

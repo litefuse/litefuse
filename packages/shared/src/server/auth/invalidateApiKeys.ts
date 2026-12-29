@@ -1,6 +1,7 @@
 import { prisma } from "../../db";
 import { redis, safeMultiDel } from "..";
 import { logger } from "../logger";
+import { getApiKeyCacheKey } from "./types";
 import type { Cluster, Redis } from "ioredis";
 
 import { type ApiKey } from "../../db";
@@ -37,7 +38,7 @@ export async function invalidateCachedApiKeys(
 
   if (redisClient) {
     logger.info(`Invalidating API keys in redis for ${identifier}`);
-    const keysToDelete = filteredHashKeys.map((hash) => `api-key:${hash}`);
+    const keysToDelete = filteredHashKeys.map(getApiKeyCacheKey);
     await safeMultiDel(redisClient, keysToDelete);
   }
 }
@@ -83,7 +84,7 @@ export async function invalidateCachedOrgApiKeys(
 
   if (redisClient) {
     logger.info(`Invalidating API keys in redis for org ${orgId}`);
-    const keysToDelete = hashKeys.map((hash) => `api-key:${hash}`);
+    const keysToDelete = hashKeys.map(getApiKeyCacheKey);
     await safeMultiDel(redisClient, keysToDelete);
   }
 }
@@ -119,7 +120,7 @@ export async function invalidateCachedProjectApiKeys(
 
   if (redisClient) {
     logger.info(`Invalidating API keys in redis for project ${projectId}`);
-    const keysToDelete = hashKeys.map((hash) => `api-key:${hash}`);
+    const keysToDelete = hashKeys.map(getApiKeyCacheKey);
     await safeMultiDel(redisClient, keysToDelete);
   }
 }

@@ -14,6 +14,7 @@ import { upsertDataset } from "@/src/features/datasets/server/actions/createData
 export default withMiddlewares({
   POST: createAuthedProjectAPIRoute({
     name: "Create Dataset",
+    action: "datasets:CUD",
     bodySchema: PostDatasetsV2Body,
     responseSchema: PostDatasetsV2Response,
     rateLimitResource: "datasets",
@@ -47,6 +48,7 @@ export default withMiddlewares({
   }),
   GET: createAuthedProjectAPIRoute({
     name: "Get Datasets",
+    action: "datasets:read",
     querySchema: GetDatasetsV2Query,
     responseSchema: GetDatasetsV2Response,
     rateLimitResource: "datasets",

@@ -25,6 +25,7 @@ import { auditLog } from "@/src/features/audit-logs/auditLog";
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Single Trace",
+    action: "traces:read",
     querySchema: GetTraceV1Query,
     responseSchema: GetTraceV1Response,
     fn: async ({ query, auth }) => {
@@ -141,6 +142,7 @@ export default withMiddlewares({
 
   DELETE: createAuthedProjectAPIRoute({
     name: "Delete Single Trace",
+    action: "traces:delete",
     querySchema: DeleteTraceV1Query,
     responseSchema: DeleteTraceV1Response,
     rateLimitResource: "trace-delete",

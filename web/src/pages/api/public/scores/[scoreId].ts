@@ -21,6 +21,7 @@ import { ScoresApiService } from "@/src/features/public-api/server/scores-api-se
 export default withMiddlewares({
   GET: createAuthedProjectAPIRoute({
     name: "Get Score",
+    action: "scores:read",
     querySchema: GetScoreQueryV1,
     responseSchema: GetScoreResponseV1,
     fn: async ({ query, auth }) => {
@@ -47,6 +48,7 @@ export default withMiddlewares({
   }),
   DELETE: createAuthedProjectAPIRoute({
     name: "Delete Score",
+    action: "scores:CUD",
     querySchema: DeleteScoreQueryV1,
     responseSchema: DeleteScoreResponseV1,
     successStatusCode: 202,

@@ -18,6 +18,7 @@ export * from "./datasets/schemaTypes";
 export * from "./evalJobConfigCache";
 export * from "./auth/apiKeys";
 export * from "./auth/invalidateApiKeys";
+export * from "./auth/apiKeyAuthorization";
 export * from "./auth/customSsoProvider";
 export * from "./auth/gitHubEnterpriseProvider";
 export * from "./auth/jumpcloudProvider";

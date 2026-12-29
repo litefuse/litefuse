@@ -23,6 +23,12 @@ import { cn } from "@/src/utils/tailwind";
 import { SubHeader } from "@/src/components/layouts/header";
 
 import { useTranslation } from "react-i18next";
+import { useSession } from "next-auth/react";
+import { type ApiKeyPermission } from "@langfuse/shared";
+import {
+  ApiKeyPermissionNotice,
+  ApiKeyPermissionSelect,
+} from "@/src/features/public-api/components/ApiKeyPermission";
 type ApiKeyScope = "project" | "organization";
 
 /** The scope is a permission identifier; these are the words shown for it. */
@@ -38,6 +44,10 @@ export function CreateApiKeyButton(props: {
   const { t } = useTranslation();
   const utils = api.useUtils();
   const capture = usePostHogClientCapture();
+  const session = useSession();
+  const showPermissionSelect =
+    props.scope === "project" &&
+    (session.data?.environment?.apiKeyPermissionsEnabled ?? false);
 
   const hasProjectAccess = useHasProjectAccess({
     projectId: props.entityId,
@@ -60,9 +70,11 @@ export function CreateApiKeyButton(props: {
 
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
+  const [permission, setPermission] = useState<ApiKeyPermission>("FULL");
   const [generatedKeys, setGeneratedKeys] = useState<{
     secretKey: string;
     publicKey: string;
+    permission: ApiKeyPermission;
   } | null>(null);
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -71,6 +83,7 @@ export function CreateApiKeyButton(props: {
       // Reset state when closing
       setGeneratedKeys(null);
       setNote("");
+      setPermission("FULL");
     }
   };
 
@@ -80,11 +93,13 @@ export function CreateApiKeyButton(props: {
         .mutateAsync({
           projectId: props.entityId,
           note: note || undefined,
+          permission,
         })
-        .then(({ secretKey, publicKey }) => {
+        .then(({ secretKey, publicKey, permission }) => {
           setGeneratedKeys({
             secretKey,
             publicKey,
+            permission,
           });
           capture(`${props.scope}_settings:api_key_create`);
         })
@@ -101,6 +116,7 @@ export function CreateApiKeyButton(props: {
           setGeneratedKeys({
             secretKey,
             publicKey,
+            permission: "FULL",
           });
           capture(`${props.scope}_settings:api_key_create`);
         })
@@ -128,7 +144,10 @@ export function CreateApiKeyButton(props: {
         </DialogHeader>
         <DialogBody>
           {generatedKeys ? (
-            <ApiKeyRender scope={props.scope} generatedKeys={generatedKeys} />
+            <div className="space-y-4">
+              <ApiKeyPermissionNotice permission={generatedKeys.permission} />
+              <ApiKeyRender scope={props.scope} generatedKeys={generatedKeys} />
+            </div>
           ) : (
             <div className="space-y-4">
               <div>
@@ -146,6 +165,15 @@ export function CreateApiKeyButton(props: {
                   className="mt-1.5"
                 />
               </div>
+              {showPermissionSelect && (
+                <div className="space-y-2">
+                  <Label>{t("Permissions")}</Label>
+                  <ApiKeyPermissionSelect
+                    value={permission}
+                    onChange={setPermission}
+                  />
+                </div>
+              )}
             </div>
           )}
         </DialogBody>

@@ -1,7 +1,8 @@
 import z from "zod/v4";
 import { Plan, plans } from "../../features/entitlements/plans";
 import { CloudConfigRateLimit } from "../../interfaces/rate-limits";
-import { ApiKeyScope, MakeOptional } from "../../";
+import { ApiKeyPermission, ApiKeyScope, MakeOptional } from "../../";
+import type { ApiAccessLevel } from "./apiKeyAuthorization";
 
 const ApiKeyBaseSchema = z.object({
   id: z.string(),
@@ -17,6 +18,7 @@ const ApiKeyBaseSchema = z.object({
   plan: z.enum(plans as unknown as [string, ...string[]]),
   rateLimitOverrides: CloudConfigRateLimit.nullish(),
   isIngestionSuspended: z.boolean().nullish(),
+  permission: z.enum(ApiKeyPermission),
 });
 
 export const OrgEnrichedApiKey = z.discriminatedUnion("scope", [
@@ -31,6 +33,13 @@ export const OrgEnrichedApiKey = z.discriminatedUnion("scope", [
 ]);
 
 export const API_KEY_NON_EXISTENT = "api-key-non-existent";
+
+/**
+ * Redis key for a cached API key. All versions share it, so deleting a key on
+ * any instance evicts it everywhere. Entries cached by versions without
+ * `permission` fail to parse and are reloaded from Postgres.
+ */
+export const getApiKeyCacheKey = (hash: string) => `api-key:${hash}`;
 
 export const CachedApiKey = z.union([
   OrgEnrichedApiKey,
@@ -56,7 +65,7 @@ export type AuthHeaderValidVerificationResultIngestion = {
 
 type BaseApiAccessScope = {
   projectId: string | null;
-  accessLevel: "organization" | "project" | "scores";
+  accessLevel: ApiAccessLevel;
 };
 
 type ApiAccessScopeMetadata = {

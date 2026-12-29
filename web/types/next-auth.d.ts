@@ -23,6 +23,8 @@ declare module "next-auth" {
       enableExperimentalFeatures: boolean;
       // Enables features that are only available under an enterprise/commercial license when self-hosting Langfuse
       selfHostedInstancePlan: Plan | null;
+      // Whether INGESTION and VIEWER project API keys can be created
+      apiKeyPermissionsEnabled?: boolean;
     };
   }
 
