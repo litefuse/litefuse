@@ -92,7 +92,7 @@ service:
               docs: Optional predefined secret key. Must start with 'sk-lf-'. If provided, publicKey must also be provided.
             permission:
               type: optional<ApiKeyPermission>
-              docs: Permission level of the key. Defaults to FULL. INGESTION and VIEWER require LITEFUSE_API_KEY_PERMISSIONS_ENABLED=true on the server. Cannot be changed after creation.
+              docs: Permission level of the key. Defaults to FULL. INGESTION and VIEWER are rejected if the server sets LITEFUSE_API_KEY_PERMISSIONS_ENABLED=false. Cannot be changed after creation.
       response: ApiKeyResponse
 
     deleteApiKey:
@@ -158,7 +158,7 @@ types:
     docs: |
       Permission level of a project API key.
       FULL: read and write all project data.
-      INGESTION: send traces, scores and media; cannot read, change or delete data.
+      INGESTION: send traces, scores and media; cannot query or delete data. Reusing an ID can update existing data.
       VIEWER: read project data; cannot write, change or delete data.
     enum:
       - FULL

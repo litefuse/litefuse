@@ -2668,7 +2668,7 @@
   "Selected traces will be deleted. Traces are removed asynchronously and may continue to be visible for up to 15 minutes.": "Selected traces will be deleted. Traces are removed asynchronously and may continue to be visible for up to 15 minutes.",
   "Selected Version": "Selected Version",
   "Send comment": "Send comment",
-  "Send traces, scores and media. Cannot read, change or delete data.": "Send traces, scores and media. Cannot read, change or delete data.",
+  "Send traces, scores and media. Cannot query or delete data. Reusing an ID can update existing data.": "Send traces, scores and media. Cannot query or delete data. Reusing an ID can update existing data.",
   "Sending...": "Sending...",
   "Sensitive File Access Audit - CONFIG_SECRET": "Sensitive File Access Audit - CONFIG_SECRET",
   "Sensitive File Access Audit - CREDENTIALS": "Sensitive File Access Audit - CREDENTIALS",
