@@ -117,6 +117,10 @@ describe("API key permission management", () => {
     setPermissionsFlag(originalFlag as "true" | "false" | undefined),
   );
 
+  it("is enabled by default", () => {
+    expect(originalFlag).toBe("true");
+  });
+
   describe("projectApiKeys tRPC router", () => {
     it("creates a FULL key when no permission is given", async () => {
       const { project, caller } = await prepare();
@@ -165,7 +169,7 @@ describe("API key permission management", () => {
     });
 
     it("rejects new permission levels while the feature flag is off", async () => {
-      setPermissionsFlag(undefined);
+      setPermissionsFlag("false");
       const { project, caller } = await prepare();
 
       await expect(
@@ -180,7 +184,7 @@ describe("API key permission management", () => {
     });
 
     it("still creates FULL keys while the feature flag is off", async () => {
-      setPermissionsFlag(undefined);
+      setPermissionsFlag("false");
       const { project, caller } = await prepare();
 
       const created = await caller.projectApiKeys.create({
@@ -246,7 +250,7 @@ describe("API key permission management", () => {
     });
 
     it("rejects new permission levels while the feature flag is off", async () => {
-      setPermissionsFlag(undefined);
+      setPermissionsFlag("false");
       const { org, project } = await prepare();
 
       const { status } = await callAdminApi(createProjectApiKey, {

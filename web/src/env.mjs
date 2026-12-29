@@ -61,11 +61,11 @@ export const env = createEnv({
     // English-only deployment.
     LITEFUSE_I18N_LOCALES: z.string().default("en,zh-CN"),
     LITEFUSE_ENABLE_EXPERIMENTAL_FEATURES: z.enum(["true", "false"]).optional(),
-    // Allows creating INGESTION and VIEWER project API keys. Enable only after
-    // every web instance runs a version that understands key permissions.
+    // Allows creating INGESTION and VIEWER project API keys. Set to "false" while
+    // some web instances still run a version without key permissions.
     LITEFUSE_API_KEY_PERMISSIONS_ENABLED: z
       .enum(["true", "false"])
-      .default("false"),
+      .default("true"),
     SALT: z.string({
       required_error:
         "A strong Salt is required to encrypt API keys securely. See: https://litefuse.ai/self-hosting#deploy-the-container",
