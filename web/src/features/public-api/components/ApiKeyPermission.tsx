@@ -20,7 +20,7 @@ const API_KEY_PERMISSION_OPTIONS: {
     value: "INGESTION",
     label: i18nKey("Ingestion only"),
     description: i18nKey(
-      "Send traces, scores and media. Cannot read, change or delete data.",
+      "Send traces, scores and media. Cannot query or delete data. Reusing an ID can update existing data.",
     ),
   },
   {

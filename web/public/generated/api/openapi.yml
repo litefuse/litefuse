@@ -10094,8 +10094,8 @@ components:
 
         FULL: read and write all project data.
 
-        INGESTION: send traces, scores and media; cannot read, change or delete
-        data.
+        INGESTION: send traces, scores and media; cannot query or delete data.
+        Reusing an ID can update existing data.
 
         VIEWER: read project data; cannot write, change or delete data.
     ApiKeyResponse:
