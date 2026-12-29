@@ -92,7 +92,7 @@ service:
               docs: Optional predefined secret key. Must start with 'sk-lf-'. If provided, publicKey must also be provided.
             permission:
               type: optional<ApiKeyPermission>
-              docs: Permission level of the key. Defaults to FULL. INGESTION and VIEWER require LITEFUSE_API_KEY_PERMISSIONS_ENABLED=true on the server. Cannot be changed after creation.
+              docs: Permission level of the key. Defaults to FULL. INGESTION and VIEWER are rejected if the server sets LITEFUSE_API_KEY_PERMISSIONS_ENABLED=false. Cannot be changed after creation.
       response: ApiKeyResponse
 
     deleteApiKey:
