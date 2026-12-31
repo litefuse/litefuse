@@ -87,6 +87,12 @@ describe("traces list Doris queries", () => {
     );
   });
 
+  it("breaks ties between users before applying the page offset", async () => {
+    await getTracesGroupedByUsers(projectId, [], undefined, 10, 10);
+
+    expect(lastQuery()).toContain("ORDER BY count DESC, user ASC LIMIT");
+  });
+
   it("skips traces without tags in the tag options", async () => {
     await getTracesGroupedByTags({ projectId, filter: [] });
 
