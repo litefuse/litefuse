@@ -1,3 +1,5 @@
+import type { NextApiHandler } from "next";
+import { isUserMetricsQuery } from "@/src/utils/userMetricsTransport";
 import { createNextApiHandler } from "@trpc/server/adapters/next";
 import { createTRPCContext } from "@/src/server/api/trpc";
 import { appRouter } from "@/src/server/api/root";
@@ -13,8 +15,7 @@ export const config = {
   },
 };
 
-// export API handler
-export default createNextApiHandler({
+const options = {
   router: appRouter,
   createContext: createTRPCContext,
   onError: ({ path, error }) => {
@@ -49,6 +50,17 @@ export default createNextApiHandler({
       },
     };
   },
-  // as `any` workaround for Next.js 15.5+ compatibility with tRPC, probably fixed in Next.js 15.6+
-  // Related: https://discord-questions.trpc.io/m/1409997624492294276
-}) as any;
+} satisfies Parameters<typeof createNextApiHandler<typeof appRouter>>[0];
+
+const handleRequest = createNextApiHandler(options);
+const handleUserMetrics = createNextApiHandler({
+  ...options,
+  allowMethodOverride: true,
+});
+
+const handler: NextApiHandler = (req, res) =>
+  isUserMetricsQuery(req.query.trpc)
+    ? handleUserMetrics(req, res)
+    : handleRequest(req, res);
+
+export default handler;

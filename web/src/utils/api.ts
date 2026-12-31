@@ -25,6 +25,7 @@ import { showVersionUpdateToast } from "@/src/features/notifications/showVersion
 import { type AppRouter } from "@/src/server/api/root";
 import { setUpSuperjson } from "@/src/utils/superjson";
 import { trpcErrorToast } from "@/src/utils/trpcErrorToast";
+import { isUserMetricsQuery } from "@/src/utils/userMetricsTransport";
 
 setUpSuperjson();
 
@@ -174,9 +175,34 @@ const shouldSilenceError = (
   return false;
 };
 
+// Intercept HTML before tRPC calls response.json() and loses the HTTP status.
+// Use only the requested procedure, never the query string or the upstream body.
+const fetchTrpc: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  const type = response.headers
+    .get("content-type")
+    ?.split(";")[0]
+    ?.trim()
+    .toLowerCase();
+  if (type !== "text/html") return response;
+
+  const url = new URL(input instanceof Request ? input.url : input);
+  const procedure = url.pathname.split("/").pop();
+  const hint = response.status === 414 ? " Try reducing the page size." : "";
+  throw new TRPCClientError(
+    `${procedure} returned HTML instead of JSON (HTTP ${response.status}).${hint}`,
+    { meta: { response } },
+  );
+};
+
 /** A set of type-safe react-query hooks for your tRPC API. */
 export const api = createTRPCNext<AppRouter>({
   config() {
+    const httpOptions = {
+      url: `${getBaseUrl()}/api/trpc`,
+      transformer: superjson,
+      fetch: fetchTrpc,
+    };
     return {
       /**
        * Links used to determine request flow from client to server.
@@ -201,15 +227,14 @@ export const api = createTRPCNext<AppRouter>({
 
             return skipBatch || alwaysSkipBatch;
           },
-          // when condition is true, use normal request
-          true: httpLink({
-            url: `${getBaseUrl()}/api/trpc`,
-            transformer: superjson,
+          true: splitLink({
+            condition: (op) =>
+              op.type === "query" && isUserMetricsQuery(op.path),
+            true: httpLink({ ...httpOptions, methodOverride: "POST" }),
+            false: httpLink(httpOptions),
           }),
-          // when condition is false, use batching
           false: httpBatchLink({
-            url: `${getBaseUrl()}/api/trpc`,
-            transformer: superjson,
+            ...httpOptions,
             maxURLLength: 2083, // avoid too large batches
           }),
         }),
