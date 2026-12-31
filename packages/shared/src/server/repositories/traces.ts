@@ -961,7 +961,7 @@ export const getTracesGroupedByUsers = async (
     ${filterRes?.query ? `AND ${filterRes.query}` : ""}
     ${search.query}
     GROUP BY user
-    ORDER BY count desc
+    ORDER BY count DESC, user ASC
     ${limit !== undefined && offset !== undefined ? `LIMIT {limit: Int32} OFFSET {offset: Int32}` : ""}
   `;
 
